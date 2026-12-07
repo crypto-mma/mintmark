@@ -12,10 +12,10 @@ gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk
 
 | Package | Test Functions | Result | Highlights |
 | --- | ---: | --- | --- |
-| `p/banknote` | 12 | PASS (0.88s) | 1,260+ zero-dust prime sweep cases, 128-bit overflow guards, XML escaping, SVG < 6 KB |
-| `r/mintmark` | 24 | PASS (1.13s) | 13 lifecycle/render tests + 11 adversarial security tests (spoofing, canonical banker, self-arbitrage, donation attack, non-custodial burn-only) |
-| `r/mintmark_kiosk` | 8 | PASS (0.92s) | 1-Tx `BankerTypeOriginSend` checkout for CoFunded & Demurrage, allowlist gate, exact-price & expiry guards |
-| **Total** | **44** | **100% PASS** | Zero `gno lint` warnings |
+| `p/banknote` | 13 | PASS (0.90s) | 1,260+ zero-dust prime sweep cases, 128-bit overflow guards, XML & Markdown alt-text escaping, SVG < 6 KB |
+| `r/mintmark` | 28 | PASS (1.34s) | 15 lifecycle/render/boundary tests + 13 adversarial security tests (int64 overflow cap, canonical banker, self-arbitrage, non-payable coin guard, donation attack, non-custodial burn-only) |
+| `r/mintmark_kiosk` | 9 | PASS (0.90s) | 1-Tx `BankerTypeOriginSend` checkout for CoFunded & Demurrage, allowlist gate, exact-price/overflow/stray-coin & expiry guards |
+| **Total** | **50** | **100% PASS** | Zero `gno lint` warnings |
 
 ## 2. Local `gnodev` (`v1.8.1`) E2E Smoke Verification
 

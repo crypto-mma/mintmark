@@ -76,9 +76,9 @@ MintMark uses four `v1.8.1` primitives together so every currency series is a fi
 ```text
 .
 ├── gnowork.toml                  # Local Gno workspace (p/banknote, r/mintmark, r/mintmark_kiosk)
-├── p/banknote/                   # Pure package: rules, zero-dust math, SVG engraving, 12 tests
-├── r/mintmark/                   # Main realm: vaults, issuance, redemption, Gnoweb UI, 24 tests
-├── r/mintmark_kiosk/             # Composable 1-Tx merchant checkout realm, 8 tests
+├── p/banknote/                   # Pure package: rules, zero-dust math, SVG engraving, 13 tests
+├── r/mintmark/                   # Main realm: vaults, issuance, redemption, Gnoweb UI, 28 tests
+├── r/mintmark_kiosk/             # Composable 1-Tx merchant checkout realm, 9 tests
 ├── web/                          # Zero-backend static explorer & demurrage block scrubber
 ├── scripts/                      # deploy_onyx.sh, seed_onyx.sh, verify_local_gnodev.sh
 ├── docs/                         # TRY-IT.md, MEASUREMENTS.md, DEMO_SCRIPT_165S.md, submission draft
@@ -90,7 +90,7 @@ MintMark uses four `v1.8.1` primitives together so every currency series is a fi
 Requires Go and Gno `v1.8.1` (`gno`, `gnokey`, `gnodev`).
 
 ```bash
-# Lint and run all 44 unit, invariant, and adversarial security tests
+# Lint and run all 50 unit, invariant, and adversarial security tests
 gno lint ./p/banknote ./r/mintmark ./r/mintmark_kiosk
 gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk
 

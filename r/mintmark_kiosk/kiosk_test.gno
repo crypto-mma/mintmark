@@ -3,6 +3,7 @@ package mintmark_kiosk
 import (
 	"chain"
 	"chain/banker"
+	"math"
 	"strings"
 	"testing"
 
@@ -220,4 +221,26 @@ func TestKioskRenderAndAPIState(cur realm, t *testing.T) {
 	api := Render("api/state")
 	uassert.True(t, strings.HasPrefix(api, `{"kioskAddr":`))
 	uassert.True(t, strings.Contains(api, `"id":"ale"`))
+}
+
+func TestKioskAddItemRejectsAttachedCoinsAndOverflowPrice(cur realm, t *testing.T) {
+	setupKioskTest(48000)
+
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	mintmark.CreateSeries(cross(cur), "kovf", "Overflow Price", uint8(banknote.ModeExpiring), 1000, 500, 0, 0, 100, false, "")
+
+	// Attached coins rejected so callers never strand ugnot in the kiosk realm.
+	fundKiosk(chain.NewCoins(chain.NewCoin("ugnot", 1000)))
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	uassert.AbortsWithMessage(t, cur, "this function does not accept attached coins", func() {
+		AddItem(cross(cur), "stray", "Stray Coins", "desc", "kovf", 5, merchantAddr)
+	})
+
+	// Overflowing priceUnits rejected upfront so Render() can never panic.
+	testing.SetOriginSend(nil)
+	testing.SetOriginSpend(nil)
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	uassert.AbortsWithMessage(t, cur, "units * backing per unit overflows int64", func() {
+		AddItem(cross(cur), "huge", "Overflow Item", "desc", "kovf", math.MaxInt64/2, merchantAddr)
+	})
 }

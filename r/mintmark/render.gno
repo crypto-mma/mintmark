@@ -4,6 +4,7 @@ import (
 	"chain"
 	"chain/banker"
 	"chain/runtime"
+	"math"
 	"strconv"
 	"strings"
 
@@ -39,6 +40,37 @@ func routeURL(route string) string {
 
 func kioskBaseURL() string {
 	return baseURL + "_kiosk"
+}
+
+func minInt64(a, b int64) int64 {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+func clampPresetUnits(maxSupply int64, targets ...int64) []int64 {
+	if maxSupply <= 0 {
+		return nil
+	}
+	var out []int64
+	for _, t := range targets {
+		u := minInt64(t, maxSupply)
+		if u <= 0 {
+			continue
+		}
+		dup := false
+		for _, prev := range out {
+			if prev == u {
+				dup = true
+				break
+			}
+		}
+		if !dup {
+			out = append(out, u)
+		}
+	}
+	return out
 }
 
 func shortAddr(a address) string {
@@ -114,7 +146,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 
 	out.WriteString("## Live Banknote Series\n\n")
 	if len(seriesOrder) == 0 {
-		out.WriteString("No banknote series registered yet. Use `CreateSeries` below to mint the first native series.\n\n")
+		out.WriteString("No banknote series registered yet. Use `CreateSeries` below to register the first native series.\n\n")
 	} else {
 		limit := len(seriesOrder)
 		if limit > renderListLimit {
@@ -134,20 +166,25 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 			detailHref := routeURL("s/" + sym)
 			actionRow := ufmt.Sprintf(`<gno-button href="%s" label="Inspect &amp; Audit %s" variant="tip" />`, detailHref, sym)
 			if !s.Reclaimed && !s.Spec.IsExpired(now) {
+				preset := minInt64(10, s.Spec.MaxSupply)
 				if s.Spec.Mode == banknote.ModeCoFunded {
-					unitUser, _, _, err := banknote.CoFundSplit(s.Spec, 10)
+					unitUser, _, _, err := banknote.CoFundSplit(s.Spec, preset)
 					if err == nil {
 						mintHref := txlink.NewLink("CoFundMint").AddArgs("symbol", sym, "recipient", "").SetSend(ufmt.Sprintf("%dugnot", unitUser)).URL()
-						actionRow += ufmt.Sprintf(` <gno-button href="%s" label="Co-Fund Mint 10 %s (%s ugnot)" variant="success" />`, mintHref, sym, banknote.FormatInt(unitUser))
+						actionRow += ufmt.Sprintf(` <gno-button href="%s" label="Co-Fund Mint %s %s (%s ugnot)" variant="success" />`, mintHref, banknote.FormatInt(preset), sym, banknote.FormatInt(unitUser))
 					}
 				} else {
-					cost := s.Spec.BackingPerUnit * 10
+					cost := s.Spec.BackingPerUnit * preset
 					mintHref := txlink.NewLink("Mint").AddArgs("symbol", sym, "recipient", "").SetSend(ufmt.Sprintf("%dugnot", cost)).URL()
-					actionRow += ufmt.Sprintf(` <gno-button href="%s" label="Mint 10 %s (%s ugnot)" variant="success" />`, mintHref, sym, banknote.FormatInt(cost))
+					actionRow += ufmt.Sprintf(` <gno-button href="%s" label="Mint %s %s (%s ugnot)" variant="success" />`, mintHref, banknote.FormatInt(preset), sym, banknote.FormatInt(cost))
 				}
+			} else if s.Spec.IsExpired(now) && !s.Reclaimed {
+				reclaimHref := txlink.NewLink("ReclaimExpired").AddArgs("symbol", sym).URL()
+				actionRow += ufmt.Sprintf(` <gno-button href="%s" label="Reclaim Expired Vault" variant="warning" />`, reclaimHref)
 			}
 			if s.Spec.Mode == banknote.ModeDemurrage {
-				simHref := routeURL(ufmt.Sprintf("sim/%s/100/2500", sym))
+				simUnits := minInt64(100, s.Spec.MaxSupply)
+				simHref := routeURL(ufmt.Sprintf("sim/%s/%d/2500", sym, simUnits))
 				actionRow += ufmt.Sprintf(` <gno-button href="%s" label="Simulate +2,500 Blocks" variant="outline" />`, simHref)
 			}
 			out.WriteString(actionRow + "\n\n")
@@ -173,6 +210,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	}
 
 	out.WriteString("## Create a New Banknote Series\n\n")
+	out.WriteString("**Mode values**: `1` = Expiring Grant (`expiryBlocks > 0`, `floorBps = 0`, `matchBps = 0`), `2` = Gesell Demurrage (`expiryBlocks > 0`, `floorBps` in `0..9999`), `3` = Co-Funded Merchant (`matchBps` in `1..9000`, `merchantOnly = true`; top up sponsor pool after creation via `TopUpMatchPool`).\n\n")
 	out.WriteString("<gno-form exec=\"CreateSeries\">\n")
 	out.WriteString("<gno-input name=\"symbol\" placeholder=\"3-16 lowercase letters/digits (e.g. mead)\" required=\"true\" />\n")
 	out.WriteString("<gno-input name=\"title\" placeholder=\"Display title (e.g. Tavern Mead Stipend)\" required=\"true\" />\n")
@@ -208,7 +246,8 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 	liability := supply * s.Spec.BackingPerUnit
 	required := liability + s.MatchPool
 
-	q100, _ := banknote.Quote(s.Spec, 100, now)
+	sampleUnits := minInt64(100, s.Spec.MaxSupply)
+	qSample, _ := banknote.Quote(s.Spec, sampleUnits, now)
 
 	var out strings.Builder
 	out.WriteString(ufmt.Sprintf("# %s (`%s`)\n\n", sanitize.InlineText(s.Spec.Title), sym))
@@ -223,7 +262,9 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 	out.WriteString("\n\n")
 
 	solvency := "SOLVENT (100%+)"
-	if vault < required && !s.Reclaimed {
+	if s.Reclaimed {
+		solvency = "RECLAIMED (EXPIRED SETTLED)"
+	} else if vault < required {
 		solvency = "UNDERCOLLATERALIZED"
 	} else if vault > required {
 		solvency = ufmt.Sprintf("OVERCOLLATERALIZED (+%s ugnot)", banknote.FormatInt(vault-required))
@@ -240,11 +281,12 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 		out.WriteString(ufmt.Sprintf("| Sponsor Match Pool | %s ugnot (%s match) |\n", banknote.FormatInt(s.MatchPool), banknote.FormatBps(s.Spec.MatchBps)))
 	}
 	out.WriteString(ufmt.Sprintf("| Reserve Status | **%s** |\n", solvency))
-	out.WriteString(ufmt.Sprintf("| Current Rate (block `#%s`) | **%s** (100 notes -> %s holder / %s commons) |\n",
+	out.WriteString(ufmt.Sprintf("| Current Rate (block `#%s`) | **%s** (%s notes -> %s holder / %s commons) |\n",
 		banknote.FormatInt(now),
-		banknote.FormatBps(q100.RateBps),
-		banknote.FormatInt(q100.HolderPayout),
-		banknote.FormatInt(q100.CommonsShare),
+		banknote.FormatBps(qSample.RateBps),
+		banknote.FormatInt(sampleUnits),
+		banknote.FormatInt(qSample.HolderPayout),
+		banknote.FormatInt(qSample.CommonsShare),
 	))
 	out.WriteString(ufmt.Sprintf("| Commons Vault Paid | %s ugnot -> `%s` |\n", banknote.FormatInt(s.TotalCommonsPaid), s.CommonsAddr.String()))
 	out.WriteString(ufmt.Sprintf("| Kiosk 1-Tx Settled | %s ugnot |\n", banknote.FormatInt(s.TotalKioskSettled)))
@@ -257,68 +299,104 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 		out.WriteString("\n\n")
 		out.WriteString(ufmt.Sprintf(
 			`Simulate future block heights (zero gas): <gno-button href="%s" label="+500 blocks" variant="outline" /> <gno-button href="%s" label="+2,500 blocks" variant="outline" /> <gno-button href="%s" label="+10,000 blocks" variant="outline" />`,
-			routeURL(ufmt.Sprintf("sim/%s/100/500", sym)),
-			routeURL(ufmt.Sprintf("sim/%s/100/2500", sym)),
-			routeURL(ufmt.Sprintf("sim/%s/100/10000", sym)),
+			routeURL(ufmt.Sprintf("sim/%s/%d/500", sym, sampleUnits)),
+			routeURL(ufmt.Sprintf("sim/%s/%d/2500", sym, sampleUnits)),
+			routeURL(ufmt.Sprintf("sim/%s/%d/10000", sym, sampleUnits)),
 		))
 		out.WriteString("\n\n")
 	}
 
 	out.WriteString("## Interactive Actions\n\n")
-	if s.Spec.Mode == banknote.ModeCoFunded {
-		userCost10, sponsor10, _, err := banknote.CoFundSplit(s.Spec, 10)
-		if err == nil {
-			coHref := txlink.NewLink("CoFundMint").AddArgs("symbol", sym, "recipient", "").SetSend(ufmt.Sprintf("%dugnot", userCost10)).URL()
-			out.WriteString(ufmt.Sprintf("Pay **%s ugnot** + **%s ugnot** sponsor match to mint **10 %s** (100%% backed):\n\n", banknote.FormatInt(userCost10), banknote.FormatInt(sponsor10), sym))
-			out.WriteString(ufmt.Sprintf(`<gno-button href="%s" label="Co-Fund Mint 10 %s" variant="success" /> <gno-button href="%s" label="Spend at Tavern Kiosk (1-Tx)" variant="tip" />`, coHref, sym, kioskBaseURL()))
-			out.WriteString("\n\n")
-		}
-		out.WriteString("<gno-form exec=\"CoFundMint\">\n")
-		out.WriteString(ufmt.Sprintf("<gno-input name=\"symbol\" value=\"%s\" readonly=\"true\" />\n", sym))
-		out.WriteString("<gno-input name=\"recipient\" placeholder=\"recipient g1... (blank = sender)\" value=\"\" />\n")
-		out.WriteString("</gno-form>\n\n")
-	} else {
-		cost10 := s.Spec.BackingPerUnit * 10
-		mintHref := txlink.NewLink("Mint").AddArgs("symbol", sym, "recipient", "").SetSend(ufmt.Sprintf("%dugnot", cost10)).URL()
-		redeemHref := txlink.NewLink("Redeem").AddArgs("symbol", sym).SetSend(ufmt.Sprintf("5%s", denom)).URL()
-		out.WriteString(ufmt.Sprintf(`<gno-button href="%s" label="Mint 10 %s (%s ugnot)" variant="success" />`, mintHref, sym, banknote.FormatInt(cost10)))
-		if !s.Spec.MerchantOnly {
-			out.WriteString(ufmt.Sprintf(` <gno-button href="%s" label="Redeem 5 %s" variant="warning" />`, redeemHref, sym))
-		}
+	isExpired := s.Spec.IsExpired(now)
+	presets := clampPresetUnits(s.Spec.MaxSupply, 1, 10, 100)
+	cliUnits := minInt64(10, s.Spec.MaxSupply)
+
+	if s.Reclaimed {
+		out.WriteString(ufmt.Sprintf("This series has expired and been reclaimed (`%s ugnot` returned to issuer; `%s ugnot` total paid to Commons Vault).\n\n",
+			banknote.FormatInt(s.ReclaimedUgnot),
+			banknote.FormatInt(s.TotalCommonsPaid),
+		))
+	} else if isExpired {
+		reclaimHref := txlink.NewLink("ReclaimExpired").AddArgs("symbol", sym).URL()
+		out.WriteString("This series has reached `ExpiryHeight`. Minting and redemptions are closed; the issuer can settle the expired sub-realm vault now.\n\n")
+		out.WriteString(ufmt.Sprintf(`<gno-button href="%s" label="Reclaim Expired Vault" variant="warning" />`, reclaimHref))
 		out.WriteString("\n\n")
-		out.WriteString("<gno-form exec=\"Mint\">\n")
+		out.WriteString("<gno-form exec=\"ReclaimExpired\">\n")
 		out.WriteString(ufmt.Sprintf("<gno-input name=\"symbol\" value=\"%s\" readonly=\"true\" />\n", sym))
-		out.WriteString("<gno-input name=\"recipient\" placeholder=\"recipient g1... (blank = sender)\" value=\"\" />\n")
 		out.WriteString("</gno-form>\n\n")
+	} else if s.Spec.Mode == banknote.ModeCoFunded {
+		var btns []string
+		for _, u := range presets {
+			userCost, _, _, err := banknote.CoFundSplit(s.Spec, u)
+			if err != nil {
+				continue
+			}
+			coHref := txlink.NewLink("CoFundMint").AddArgs("symbol", sym, "recipient", "").SetSend(ufmt.Sprintf("%dugnot", userCost)).URL()
+			btns = append(btns, ufmt.Sprintf(`<gno-button href="%s" label="Co-Fund %s %s (%s ugnot)" variant="success" />`, coHref, banknote.FormatInt(u), sym, banknote.FormatInt(userCost)))
+		}
+		btns = append(btns, ufmt.Sprintf(`<gno-button href="%s" label="Spend at Tavern Kiosk (1-Tx)" variant="tip" />`, kioskBaseURL()))
+		out.WriteString("Choose a pre-filled `txlink` (`-send` included automatically) to co-fund notes with the sponsor match pool:\n\n")
+		out.WriteString(strings.Join(btns, " ") + "\n\n")
+	} else {
+		var btns []string
+		for _, u := range presets {
+			cost := s.Spec.BackingPerUnit * u
+			mintHref := txlink.NewLink("Mint").AddArgs("symbol", sym, "recipient", "").SetSend(ufmt.Sprintf("%dugnot", cost)).URL()
+			btns = append(btns, ufmt.Sprintf(`<gno-button href="%s" label="Mint %s %s (%s ugnot)" variant="success" />`, mintHref, banknote.FormatInt(u), sym, banknote.FormatInt(cost)))
+		}
+		if !s.Spec.MerchantOnly {
+			redeemUnits := minInt64(5, s.Spec.MaxSupply)
+			redeemHref := txlink.NewLink("Redeem").AddArgs("symbol", sym).SetSend(ufmt.Sprintf("%d%s", redeemUnits, denom)).URL()
+			btns = append(btns, ufmt.Sprintf(`<gno-button href="%s" label="Redeem %s %s" variant="warning" />`, redeemHref, banknote.FormatInt(redeemUnits), sym))
+		}
+		out.WriteString("Choose a pre-filled `txlink` (`-send` included automatically) to mint or redeem in 1 transaction:\n\n")
+		out.WriteString(strings.Join(btns, " ") + "\n\n")
 	}
 
 	// Copy-pasteable gnokey CLI commands (always works even when browser wallets lack custom denom UI).
 	out.WriteString("## CLI 1-Tx Commands (`gnokey`)\n\n")
 	var cli strings.Builder
-	if s.Spec.Mode == banknote.ModeCoFunded {
-		userCost10, _, _, _ := banknote.CoFundSplit(s.Spec, 10)
-		cli.WriteString(ufmt.Sprintf("# Co-fund mint 10 %s (pay %d ugnot, sponsor matches the rest)\n", sym, userCost10))
-		cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func CoFundMint -args %q -args \"\" -send %dugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <key>\n", pkgPath, sym, userCost10, runtime.ChainID()))
-	} else {
-		cli.WriteString(ufmt.Sprintf("# Mint 10 %s (100%% ugnot backed in isolated cur.Sub vault)\n", sym))
-		cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func Mint -args %q -args \"\" -send %dugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <key>\n\n", pkgPath, sym, s.Spec.BackingPerUnit*10, runtime.ChainID()))
-		if !s.Spec.MerchantOnly {
-			cli.WriteString(ufmt.Sprintf("# Direct 1-Tx redeem 5 %s (no approve() needed)\n", sym))
-			cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func Redeem -args %q -send \"5%s\" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <key>\n", pkgPath, sym, denom, runtime.ChainID()))
+	if isExpired && !s.Reclaimed {
+		cli.WriteString(ufmt.Sprintf("# Issuer: settle expired %s sub-realm vault (protects Commons demurrage share)\n", sym))
+		cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func ReclaimExpired -args %q -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <issuer-key>\n", pkgPath, sym, runtime.ChainID()))
+	} else if !s.Reclaimed {
+		if s.Spec.Mode == banknote.ModeCoFunded {
+			userCost, _, _, _ := banknote.CoFundSplit(s.Spec, cliUnits)
+			cli.WriteString(ufmt.Sprintf("# Co-fund mint %d %s (pay %d ugnot, sponsor matches the rest)\n", cliUnits, sym, userCost))
+			cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func CoFundMint -args %q -args \"\" -send %dugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <key>\n", pkgPath, sym, userCost, runtime.ChainID()))
+		} else {
+			cli.WriteString(ufmt.Sprintf("# Mint %d %s (100%% ugnot backed in isolated cur.Sub vault)\n", cliUnits, sym))
+			cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func Mint -args %q -args \"\" -send %dugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <key>\n\n", pkgPath, sym, s.Spec.BackingPerUnit*cliUnits, runtime.ChainID()))
+			if !s.Spec.MerchantOnly {
+				redeemUnits := minInt64(5, s.Spec.MaxSupply)
+				cli.WriteString(ufmt.Sprintf("# Direct 1-Tx redeem %d %s (no approve() needed)\n", redeemUnits, sym))
+				cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func Redeem -args %q -send \"%d%s\" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <key>\n", pkgPath, sym, redeemUnits, denom, runtime.ChainID()))
+			}
 		}
+	} else {
+		cli.WriteString(ufmt.Sprintf("# Series %s has been reclaimed.\n", sym))
 	}
-	out.WriteString(md.LanguageCodeBlock("bash", cli.String()))
+	out.WriteString(md.LanguageCodeBlock("bash", strings.TrimSpace(cli.String())))
 	out.WriteString("\n\n")
 
-	// Allowlisted merchant realms.
+	// Allowlisted merchant realms + zero-send Issuer form for AddMerchant.
 	out.WriteString("## Allowlisted Merchant Realms\n\n")
 	if s.Merchants.Size() == 0 {
-		out.WriteString("None registered yet.\n")
+		out.WriteString("None registered yet.\n\n")
 	} else {
 		s.Merchants.Iterate("", "", func(k string, _ any) bool {
 			out.WriteString("- `" + sanitize.InlineText(k) + "`\n")
 			return false
 		})
+		out.WriteString("\n")
+	}
+
+	if !s.Reclaimed && !isExpired {
+		out.WriteString("### Allowlist a Merchant Realm (Issuer Only)\n\n")
+		out.WriteString("<gno-form exec=\"AddMerchant\">\n")
+		out.WriteString(ufmt.Sprintf("<gno-input name=\"symbol\" value=\"%s\" readonly=\"true\" />\n", sym))
+		out.WriteString("<gno-input name=\"merchantAddr\" placeholder=\"merchant realm g1... address\" required=\"true\" />\n")
+		out.WriteString("</gno-form>\n")
 	}
 
 	res.Write(out.String())
@@ -337,20 +415,26 @@ func renderSimulator(res *mux.ResponseWriter, req *mux.Request) {
 		res.Write(ufmt.Sprintf("# Simulator: Series Not Found\n\nUnknown series `%s`.\n", sanitize.InlineText(sym)))
 		return
 	}
+	s := getSeries(sym)
 	units, err1 := strconv.ParseInt(req.GetVar("units"), 10, 64)
 	delta, err2 := strconv.ParseInt(req.GetVar("delta"), 10, 64)
 	if err1 != nil || units <= 0 {
-		units = 100
+		units = minInt64(100, s.Spec.MaxSupply)
+	}
+	if units > s.Spec.MaxSupply {
+		units = s.Spec.MaxSupply
 	}
 	if err2 != nil || delta < 0 {
 		delta = 0
 	}
 
-	s := getSeries(sym)
 	ro := banker.NewReadonlyBanker()
 	pkgPath := realmPkgPath
 	denom := chain.CoinDenom(pkgPath, sym)
 	now := runtime.ChainHeight()
+	if delta > math.MaxInt64-now {
+		delta = math.MaxInt64 - now
+	}
 	targetHeight := now + delta
 	q, err := banknote.Quote(s.Spec, units, targetHeight)
 

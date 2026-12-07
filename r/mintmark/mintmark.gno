@@ -107,6 +107,7 @@ func CreateSeries(
 // AddMerchant allowlists a merchant realm address for MerchantOnly settlement.
 func AddMerchant(cur realm, symbol string, merchantAddr address) {
 	assertCurrent(cur)
+	assertNoOriginSend()
 	s := getSeries(symbol)
 	if cur.Previous().Address() != s.Issuer {
 		panic("only series issuer can add merchants")
@@ -121,6 +122,7 @@ func AddMerchant(cur realm, symbol string, merchantAddr address) {
 // RemoveMerchant revokes a merchant realm address from the series allowlist.
 func RemoveMerchant(cur realm, symbol string, merchantAddr address) {
 	assertCurrent(cur)
+	assertNoOriginSend()
 	s := getSeries(symbol)
 	if cur.Previous().Address() != s.Issuer {
 		panic("only series issuer can remove merchants")
@@ -227,7 +229,8 @@ func MintWithBanker(cur realm, b banker.Banker, symbol string, units int64, reci
 
 	ro := banker.NewReadonlyBanker()
 	denom := chain.CoinDenom(cur.PkgPath(), symbol)
-	if ro.TotalCoin(denom)+units > s.Spec.MaxSupply {
+	liveSupply := ro.TotalCoin(denom)
+	if units > s.Spec.MaxSupply-liveSupply {
 		panic("max supply exceeded")
 	}
 
@@ -276,18 +279,19 @@ func CoFundMintWithBanker(cur realm, b banker.Banker, symbol string, units int64
 		panic("invalid recipient address")
 	}
 
+	ro := banker.NewReadonlyBanker()
+	denom := chain.CoinDenom(cur.PkgPath(), symbol)
+	liveSupply := ro.TotalCoin(denom)
+	if units > s.Spec.MaxSupply-liveSupply {
+		panic("max supply exceeded")
+	}
+
 	userCost, sponsorMatch, grossBacking, err := banknote.CoFundSplit(s.Spec, units)
 	if err != nil {
 		panic(err.Error())
 	}
 	if s.MatchPool < sponsorMatch {
 		panic("insufficient sponsor match pool")
-	}
-
-	ro := banker.NewReadonlyBanker()
-	denom := chain.CoinDenom(cur.PkgPath(), symbol)
-	if ro.TotalCoin(denom)+units > s.Spec.MaxSupply {
-		panic("max supply exceeded")
 	}
 
 	callerRealm := cur.Previous().Address()
@@ -342,7 +346,7 @@ func Mint(cur realm, symbol string, recipient address) int64 {
 	ro := banker.NewReadonlyBanker()
 	denom := chain.CoinDenom(cur.PkgPath(), symbol)
 	liveSupply := ro.TotalCoin(denom)
-	if liveSupply+units > s.Spec.MaxSupply {
+	if units > s.Spec.MaxSupply-liveSupply {
 		panic("max supply exceeded")
 	}
 
@@ -396,7 +400,8 @@ func CoFundMint(cur realm, symbol string, recipient address) int64 {
 
 	ro := banker.NewReadonlyBanker()
 	denom := chain.CoinDenom(cur.PkgPath(), symbol)
-	if ro.TotalCoin(denom)+units > s.Spec.MaxSupply {
+	liveSupply := ro.TotalCoin(denom)
+	if units > s.Spec.MaxSupply-liveSupply {
 		panic("max supply exceeded")
 	}
 
@@ -534,6 +539,7 @@ func RedeemWithBanker(cur realm, ob banker.Banker, symbol string, units int64, p
 // capture commons funds by waiting out expiry.
 func ReclaimExpired(cur realm, symbol string) int64 {
 	assertCurrent(cur)
+	assertNoOriginSend()
 	s := getSeries(symbol)
 	if cur.Previous().Address() != s.Issuer {
 		panic("only series issuer can reclaim expired backing")

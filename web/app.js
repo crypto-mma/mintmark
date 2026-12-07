@@ -263,6 +263,12 @@
     const q = quoteBigInt(s, 1, simHeight);
     const curY = y0 + h - Math.floor((h * Number(q.rateBps)) / 10000);
 
+    const legendText = isDem
+      ? `Block #${fmtInt(simHeight)}: Holder ${fmtBps(q.rateBps)} | Commons ${q.expired ? "Reclaim Split" : fmtBps(10000n - q.rateBps)}`
+      : s.mode === 3
+      ? `Block #${fmtInt(simHeight)}: Holder ${fmtBps(q.rateBps)} | Merchant-Only Settlement`
+      : `Block #${fmtInt(simHeight)}: Holder ${fmtBps(q.rateBps)}${q.expired ? " (Expired — Issuer Reclaimable)" : " until Expiry"}`;
+
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 670 215">
       <style>text{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}</style>
       <rect x="0" y="0" width="670" height="215" rx="10" fill="#0f172a"/>
@@ -278,7 +284,7 @@
       <text x="24" y="${y0 + h}" fill="#94a3b8" style="font-size:10px">0%</text>
       <text x="${x0}" y="192" fill="#94a3b8" style="font-size:10px">Start #${fmtInt(s.startHeight)}</text>
       <text x="500" y="192" fill="#94a3b8" style="font-size:10px">${s.expiryHeight > 0 ? `Expiry #${fmtInt(s.expiryHeight)}` : "Perpetual"}</text>
-      <text x="20" y="207" fill="#fbbf24" style="font-size:11px;font-weight:700">Block #${fmtInt(simHeight)}: Holder ${fmtBps(q.rateBps)} | Commons ${q.expired ? "Reclaim Split" : fmtBps(10000n - q.rateBps)}</text>
+      <text x="20" y="207" fill="#fbbf24" style="font-size:11px;font-weight:700">${escXML(legendText)}</text>
     </svg>`;
   }
 
@@ -379,21 +385,25 @@
     $("simCommons").textContent = `${fmtInt(q.commons)} ugnot`;
     $("simRate").textContent = q.expired ? "EXPIRED" : fmtBps(q.rateBps);
     $("simInvariant").textContent = q.expired
-      ? "Expired: direct redemption blocked; ReclaimExpired protects Commons decay share."
+      ? s.mode === 2
+        ? "Expired: direct redemption blocked; ReclaimExpired protects Commons decay share."
+        : "Expired: direct redemption blocked; issuer may reclaim unredeemed backing."
       : `Invariant verified: ${fmtInt(q.holder)} + ${fmtInt(q.commons)} == ${fmtInt(q.gross)} ugnot (0 dust)`;
 
-    // CLI snippet
+    // CLI snippet (exact BigInt arithmetic)
     const pkg = mm.pkgPath || `gno.land/r/${state.deployAddr}/mintmark`;
+    const unitsBig = BigInt(Math.max(1, Math.floor(state.simUnits)));
+    const backingBig = BigInt(s.backingPerUnit);
     let cli = "";
     if (s.mode === 3) {
-      const unitSponsor = Math.floor((s.backingPerUnit * s.matchBps) / 10000);
-      const unitUser = s.backingPerUnit - unitSponsor;
-      const pay = unitUser * state.simUnits;
-      cli = `gnokey maketx call -pkgpath "${pkg}" -func CoFundMint -args "${s.symbol}" -args "" -send ${pay}ugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
+      const unitSponsor = (backingBig * BigInt(s.matchBps)) / 10000n;
+      const unitUser = backingBig - unitSponsor;
+      const pay = unitUser * unitsBig;
+      cli = `gnokey maketx call -pkgpath "${pkg}" -func CoFundMint -args "${s.symbol}" -args "" -send ${pay.toString()}ugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
       $("adenaMintBtn").textContent = `Co-Fund Mint ${state.simUnits} ${s.symbol} via Adena`;
     } else {
-      const pay = s.backingPerUnit * state.simUnits;
-      cli = `gnokey maketx call -pkgpath "${pkg}" -func Mint -args "${s.symbol}" -args "" -send ${pay}ugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>\n# 1-Tx direct redeem (zero approve):\ngnokey maketx call -pkgpath "${pkg}" -func Redeem -args "${s.symbol}" -send "${state.simUnits}${s.denom}" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
+      const pay = backingBig * unitsBig;
+      cli = `gnokey maketx call -pkgpath "${pkg}" -func Mint -args "${s.symbol}" -args "" -send ${pay.toString()}ugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>\n# 1-Tx direct redeem (zero approve):\ngnokey maketx call -pkgpath "${pkg}" -func Redeem -args "${s.symbol}" -send "${unitsBig.toString()}${s.denom}" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
       $("adenaMintBtn").textContent = `Mint ${state.simUnits} ${s.symbol} via Adena`;
     }
     $("cliSnippet").querySelector("code").textContent = cli;
@@ -510,8 +520,10 @@
 
     const pkg = state.mmData?.pkgPath || `gno.land/r/${state.deployAddr}/mintmark`;
     const isCoFund = s.mode === 3;
-    const unitCost = isCoFund ? s.backingPerUnit - Math.floor((s.backingPerUnit * s.matchBps) / 10000) : s.backingPerUnit;
-    const sendUgnot = `${unitCost * state.simUnits}ugnot`;
+    const backingBig = BigInt(s.backingPerUnit);
+    const unitsBig = BigInt(Math.max(1, Math.floor(state.simUnits)));
+    const unitCost = isCoFund ? backingBig - (backingBig * BigInt(s.matchBps)) / 10000n : backingBig;
+    const sendUgnot = `${(unitCost * unitsBig).toString()}ugnot`;
 
     try {
       const res = await window.adena.DoContract({

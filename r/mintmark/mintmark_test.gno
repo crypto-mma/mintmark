@@ -3,6 +3,7 @@ package mintmark
 import (
 	"chain"
 	"chain/banker"
+	"math"
 	"strings"
 	"testing"
 
@@ -383,4 +384,66 @@ func TestReclaimExpiredRejectsBeforeExpiryAndDoubleReclaim(cur realm, t *testing
 	uassert.AbortsWithMessage(t, cur, "series has already been reclaimed", func() {
 		ReclaimExpired(cross(cur), "recl")
 	})
+}
+
+func TestRenderBoundaryHighBackingLowMaxSupplyAndHugeDelta(cur realm, t *testing.T) {
+	resetForTest(13000)
+
+	// BackingPerUnit near MaxInt64/10 with MaxSupply = 2:
+	// 100 * BackingPerUnit and 10 * BackingPerUnit would both overflow int64 if unclamped!
+	highBacking := int64(math.MaxInt64 / 10)
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	CreateSeries(cross(cur), "hiback", "High Denom Note", uint8(banknote.ModeExpiring), highBacking, 500, 0, 0, 2, false, "")
+
+	home := Render("")
+	uassert.True(t, strings.Contains(home, "Mint 2 hiback"))
+	uassert.True(t, strings.Contains(home, "Mode values"))
+
+	detail := Render("s/hiback")
+	uassert.True(t, strings.Contains(detail, "**100.0%**"), "clamped sample quote must render 100.0%, not 0.0%")
+	uassert.True(t, strings.Contains(detail, "Mint 1 hiback"))
+	uassert.True(t, strings.Contains(detail, "Mint 2 hiback"))
+	uassert.False(t, strings.Contains(detail, `<gno-form exec="Mint">`), "Mint gno-form must not be emitted")
+	uassert.False(t, strings.Contains(detail, `<gno-form exec="CoFundMint">`), "CoFundMint gno-form must not be emitted")
+	uassert.True(t, strings.Contains(detail, `<gno-form exec="AddMerchant">`))
+
+	// Simulator with delta = MaxInt64 must clamp instead of overflowing negative.
+	sim := Render("sim/hiback/999/9223372036854775807")
+	uassert.True(t, strings.Contains(sim, "Zero-Gas Simulator"))
+	uassert.False(t, strings.Contains(sim, "Simulated Block | `#-"), "targetHeight must never overflow negative")
+}
+
+func TestRenderExpiredAndReclaimedSeriesUI(cur realm, t *testing.T) {
+	resetForTest(14000)
+
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	CreateSeries(cross(cur), "exui", "Expiring UI", uint8(banknote.ModeExpiring), 1000, 100, 0, 0, 50, false, "")
+
+	// Active: shows Mint preset buttons, hides ReclaimExpired.
+	activeDetail := Render("s/exui")
+	uassert.True(t, strings.Contains(activeDetail, "Mint 10 exui"))
+	uassert.False(t, strings.Contains(activeDetail, "Reclaim Expired Vault"))
+
+	// Expired (unreclaimed): hides Mint buttons, renders ReclaimExpired button, form, and CLI.
+	testing.SetHeight(14100)
+	expiredHome := Render("")
+	uassert.False(t, strings.Contains(expiredHome, "Mint 10 exui"))
+	uassert.True(t, strings.Contains(expiredHome, "Reclaim Expired Vault"))
+
+	expiredDetail := Render("s/exui")
+	uassert.False(t, strings.Contains(expiredDetail, "Mint 10 exui"))
+	uassert.True(t, strings.Contains(expiredDetail, "Reclaim Expired Vault"))
+	uassert.True(t, strings.Contains(expiredDetail, `<gno-form exec="ReclaimExpired">`))
+	uassert.True(t, strings.Contains(expiredDetail, "-func ReclaimExpired"))
+
+	// After ReclaimExpired: hides both Mint and ReclaimExpired, shows RECLAIMED status.
+	testing.SetOriginSend(nil)
+	testing.SetOriginSpend(nil)
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	ReclaimExpired(cross(cur), "exui")
+
+	reclaimedDetail := Render("s/exui")
+	uassert.False(t, strings.Contains(reclaimedDetail, "Mint 10 exui"))
+	uassert.False(t, strings.Contains(reclaimedDetail, `<gno-form exec="ReclaimExpired">`))
+	uassert.True(t, strings.Contains(reclaimedDetail, "RECLAIMED (EXPIRED SETTLED)"))
 }

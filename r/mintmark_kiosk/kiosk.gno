@@ -75,6 +75,9 @@ func AddItem(cur realm, id, name, description, symbol string, priceUnits int64, 
 	if !cur.IsCurrent() {
 		panic("realm handle is not current")
 	}
+	if len(unsafe.OriginSend()) > 0 {
+		panic("this function does not accept attached coins")
+	}
 	if owner != "" && cur.Previous().Address() != owner {
 		panic("only kiosk owner can add items")
 	}
@@ -96,6 +99,9 @@ func AddItem(cur realm, id, name, description, symbol string, priceUnits int64, 
 	if priceUnits <= 0 {
 		panic("price units must be positive")
 	}
+	// Verify priceUnits * BackingPerUnit does not overflow inside mintmark.Quote
+	// so Render() can never panic on this catalog item.
+	_, _, _, _ = mintmark.Quote(symbol, priceUnits)
 	if !merchant.IsValid() {
 		panic("invalid merchant payout address")
 	}

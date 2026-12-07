@@ -363,3 +363,23 @@ func TestModeStringAndLabel(t *testing.T) {
 	uassert.Equal(t, "Gesell Demurrage", ModeDemurrage.Label())
 	uassert.Equal(t, "Co-Funded Merchant", ModeCoFunded.Label())
 }
+
+func TestSVGAltTextBlocksMarkdownBreakout(t *testing.T) {
+	spec := Spec{
+		Symbol:         "safeone",
+		Title:          `Test](https://evil.example/x) [a`,
+		Mode:           ModeExpiring,
+		BackingPerUnit: 1000,
+		StartHeight:    100,
+		ExpiryHeight:   500,
+		MaxSupply:      100,
+	}
+	urequire.NoError(t, spec.Validate())
+	mdImg := RenderNoteSVG(spec, "/gno.land/r/g1test/mintmark:safeone", 1000, 1, 150)
+	uassert.True(t, strings.HasPrefix(mdImg, "![safeone banknote](data:image/svg+xml;base64,"))
+	uassert.False(t, strings.Contains(mdImg, "https://evil.example/x"), "alt text must never leak markdown breakout URL")
+
+	solvImg := RenderSolvencyBarSVG(`bad](https://evil.example/y)`, 1000, 1000, 0, 0)
+	uassert.Equal(t, 1, strings.Count(solvImg, "]("))
+	uassert.False(t, strings.Contains(solvImg, "](https://evil.example/y)"))
+}

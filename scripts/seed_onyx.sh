@@ -26,7 +26,12 @@ get_addr() {
 
 DEPLOY_ADDR="$(get_addr "$DEPLOY_KEY")"
 PATRON_ADDR="$(get_addr "$PATRON_KEY")"
-COMMONS_ADDR="${COMMONS_ADDR:-$DEPLOY_ADDR}"
+COMMONS_KEY="${COMMONS_KEY:-mintmark_commons}"
+COMMONS_ADDR="${COMMONS_ADDR:-$(get_addr "$COMMONS_KEY")}"
+if [ -z "$COMMONS_ADDR" ] || [ "$COMMONS_ADDR" = "$DEPLOY_ADDR" ]; then
+  # Deterministic distinct valid g1 Commons Treasury address (separate from deployer & patron).
+  COMMONS_ADDR="g124h2p4a8zcsa5smjx046xn3k9z5dx7pjcjpf5g"
+fi
 MERCHANT_ADDR="${MERCHANT_ADDR:-$DEPLOY_ADDR}"
 
 MINTMARK_PKG="gno.land/r/${DEPLOY_ADDR}/mintmark"
@@ -69,9 +74,9 @@ call_tx "$DEPLOY_KEY" "$MINTMARK_PKG" CreateSeries "" \
   "grant" "Builder Stipend Grant" "1" "1000" "50000" "0" "0" "100000" "false" "$COMMONS_ADDR"
 
 echo ""
-echo "==> 2. CreateSeries: freigeld (Mode 2: Gesell Demurrage -> Commons Vault)"
+echo "==> 2. CreateSeries: freigeld (Mode 2: Gesell Demurrage -> distinct Commons Vault, 4,000 blocks for 1 bps/block decay)"
 call_tx "$DEPLOY_KEY" "$MINTMARK_PKG" CreateSeries "" \
-  "freigeld" "Tavern Commons Freigeld" "2" "1000" "20000" "6000" "0" "100000" "false" "$COMMONS_ADDR"
+  "freigeld" "Tavern Commons Freigeld" "2" "1000" "4000" "6000" "0" "100000" "false" "$COMMONS_ADDR"
 
 echo ""
 echo "==> 3. CreateSeries: brew (Mode 3: 50:50 Co-Funded Merchant-Only + 2,000,000 ugnot initial match pool)"
@@ -112,6 +117,10 @@ echo "==> 10. Patron buys Honey Mead at Kiosk in 1-Tx with ZERO approve() (500 b
 call_tx "$PATRON_KEY" "$KIOSK_PKG" Buy "500/${MINTMARK_PKG}:brew" "mead"
 
 echo ""
+echo "==> Waiting 10s so onyx-1 advances several blocks and freigeld accrues visible CommonsShare > 0"
+sleep 10
+
+echo ""
 echo "==> 11. Patron buys Commons Espresso in 1-Tx with 250 freigeld (demurrage decay splits to Commons Vault)"
 call_tx "$PATRON_KEY" "$KIOSK_PKG" Buy "250/${MINTMARK_PKG}:freigeld" "coffee"
 
@@ -120,5 +129,6 @@ echo "==> 12. Patron redeems 200 freigeld directly (EOA 1-Tx Redeem + Commons sp
 call_tx "$PATRON_KEY" "$MINTMARK_PKG" Redeem "200/${MINTMARK_PKG}:freigeld" "freigeld"
 
 echo ""
-echo "==> 13. Final Patron native balances"
+echo "==> 13. Final Patron & Commons Vault native balances"
 gnokey query -remote "$REMOTE" "bank/balances/${PATRON_ADDR}"
+gnokey query -remote "$REMOTE" "bank/balances/${COMMONS_ADDR}"

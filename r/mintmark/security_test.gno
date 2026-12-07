@@ -3,6 +3,7 @@ package mintmark
 import (
 	"chain"
 	"chain/banker"
+	"math"
 	"testing"
 
 	"gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote"
@@ -245,4 +246,59 @@ func TestSecurityNonCustodialBurnOnlyCannotDrainOtherHolder(cur realm, t *testin
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
 	Redeem(cross(cur), "secnc")
 	uassert.Equal(t, int64(5), ro.GetCoin(bobAddr, denom))
+}
+
+func TestSecuritySupplyCapOverflowWithMaxInt64(cur realm, t *testing.T) {
+	resetForTest(32000)
+
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	CreateSeries(cross(cur), "secov1", "Overflow Guard 1", uint8(banknote.ModeExpiring), 1000, 500, 0, 0, 100, false, "")
+	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 5000)))
+	testing.SetRealm(testing.NewUserRealm(aliceAddr))
+	Mint(cross(cur), "secov1", aliceAddr)
+
+	testing.SetOriginSend(nil)
+	testing.SetOriginSpend(nil)
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	CreateSeries(cross(cur), "secov2", "Overflow Guard 2", uint8(banknote.ModeCoFunded), 1000, 0, 0, 5000, 100, true, "")
+
+	// With liveSupply == 5, naive liveSupply + math.MaxInt64 wraps negative and would bypass MaxSupply.
+	callerRealm := testing.NewCodeRealm("gno.land/r/attacker/overflow_mint")
+	testing.SetRealm(callerRealm)
+	ro := banker.NewReadonlyBanker()
+	uassert.AbortsWithMessage(t, cur, "max supply exceeded", func() {
+		MintWithBanker(cross(cur), ro, "secov1", math.MaxInt64, aliceAddr)
+	})
+	uassert.AbortsWithMessage(t, cur, "max supply exceeded", func() {
+		CoFundMintWithBanker(cross(cur), ro, "secov2", math.MaxInt64, aliceAddr)
+	})
+}
+
+func TestSecurityNonPayableFunctionsRejectAttachedCoins(cur realm, t *testing.T) {
+	resetForTest(33000)
+
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	CreateSeries(cross(cur), "secnp", "No Payable", uint8(banknote.ModeExpiring), 1000, 100, 0, 0, 100, false, "")
+
+	// Attaching ugnot to AddMerchant must abort so coins cannot be stranded.
+	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 1000)))
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	uassert.AbortsWithMessage(t, cur, "this function does not accept attached coins", func() {
+		AddMerchant(cross(cur), "secnp", merchAddr)
+	})
+
+	// Attaching ugnot to RemoveMerchant must abort.
+	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 1000)))
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	uassert.AbortsWithMessage(t, cur, "this function does not accept attached coins", func() {
+		RemoveMerchant(cross(cur), "secnp", merchAddr)
+	})
+
+	// Attaching ugnot to ReclaimExpired must abort even after expiry.
+	testing.SetHeight(33100)
+	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 1000)))
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	uassert.AbortsWithMessage(t, cur, "this function does not accept attached coins", func() {
+		ReclaimExpired(cross(cur), "secnp")
+	})
 }

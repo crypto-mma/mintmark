@@ -318,9 +318,23 @@ func BuildNoteSVG(spec Spec, fullDenom string, vaultUgnot, liveSupply, height in
 	return BuildNoteCanvas(spec, fullDenom, vaultUgnot, liveSupply, height).String()
 }
 
+// sanitizeAlt removes Markdown link/image delimiters and line breaks from SVG alt text.
+func sanitizeAlt(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '[', ']', '(', ')', '`', '\r', '\n', '<', '>':
+			// drop delimiter characters to prevent Markdown breakout
+		default:
+			b.WriteByte(s[i])
+		}
+	}
+	return b.String()
+}
+
 // RenderNoteSVG returns a gnoweb-ready markdown image embedding the base64 SVG banknote.
 func RenderNoteSVG(spec Spec, fullDenom string, vaultUgnot, liveSupply, height int64) string {
-	alt := escapeXML(spec.Title) + " banknote"
+	alt := sanitizeAlt(spec.Symbol) + " banknote"
 	return BuildNoteCanvas(spec, fullDenom, vaultUgnot, liveSupply, height).Render(alt)
 }
 
@@ -428,7 +442,7 @@ func BuildDecayCurveSVG(spec Spec, currentHeight int64) string {
 
 // RenderDecayCurveSVG returns a markdown data-URI image of the demurrage curve.
 func RenderDecayCurveSVG(spec Spec, currentHeight int64) string {
-	return BuildDecayCurveCanvas(spec, currentHeight).Render("Demurrage curve for " + escapeXML(spec.Symbol))
+	return BuildDecayCurveCanvas(spec, currentHeight).Render("Demurrage curve for " + sanitizeAlt(spec.Symbol))
 }
 
 // BuildSolvencyBarCanvas renders a consensus reserve bar comparing sub-realm vault
@@ -537,5 +551,5 @@ func BuildSolvencyBarSVG(symbol string, vaultUgnot, liabilityUgnot, pendingCommo
 
 // RenderSolvencyBarSVG returns a markdown data-URI image of the consensus solvency bar.
 func RenderSolvencyBarSVG(symbol string, vaultUgnot, liabilityUgnot, pendingCommons, matchPoolUgnot int64) string {
-	return BuildSolvencyBarCanvas(symbol, vaultUgnot, liabilityUgnot, pendingCommons, matchPoolUgnot).Render("Consensus reserve proof for " + escapeXML(symbol))
+	return BuildSolvencyBarCanvas(symbol, vaultUgnot, liabilityUgnot, pendingCommons, matchPoolUgnot).Render("Consensus reserve proof for " + sanitizeAlt(symbol))
 }

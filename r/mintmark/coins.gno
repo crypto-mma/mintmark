@@ -25,6 +25,14 @@ func assertDirectEOA(cur realm) {
 	}
 }
 
+// assertNoOriginSend rejects accidental coin attachments on non-payable calls
+// so callers cannot strand ugnot or banknotes in the realm account.
+func assertNoOriginSend() {
+	if len(unsafe.OriginSend()) > 0 {
+		panic("this function does not accept attached coins")
+	}
+}
+
 // assertOriginUgnot validates that OriginSend contains only ugnot (no stray denoms)
 // and returns the exact ugnot amount.
 func assertOriginUgnot(allowZero bool) int64 {

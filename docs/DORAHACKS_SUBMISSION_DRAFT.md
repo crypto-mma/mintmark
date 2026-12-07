@@ -32,7 +32,7 @@ MintMark combines four Gno-native primitives into one cohesive monetary protocol
 3. **Co-Funded Merchant Note (`brew`)**: Users pay `(10000 - MatchBps)/10000` and a sponsor match pool supplies the remainder to reach 100% backing. Strictly `MerchantOnly` to block direct EOA self-arbitrage while settling 1-Tx at allowlisted kiosks.
 
 ### Verification & Testing
-- **44 passing `gno test` suites** across `p/banknote` (12), `r/mintmark` (24 including 11 adversarial security tests), and `r/mintmark_kiosk` (8 cross-realm E2E tests), zero `gno lint` warnings.
+- **50 passing `gno test` suites** across `p/banknote` (13), `r/mintmark` (28 including 13 adversarial security tests), and `r/mintmark_kiosk` (9 cross-realm E2E tests), zero `gno lint` warnings.
 - **Live on Onyx Testnet (`onyx-1`)** with all 3 modes seeded and verified end-to-end (real TX hashes documented in `docs/MEASUREMENTS.md`).
 - **Zero-Backend Companion SPA (`web/`)** querying `https://rpc.onyx.testnets.gno.land:443` ABCI `vm/qrender` directly with an interactive `BigInt` demurrage block scrubber.
 
