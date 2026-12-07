@@ -579,5 +579,16 @@
   $("adenaBtn").addEventListener("click", connectAdena);
   $("adenaMintBtn").addEventListener("click", executeAdenaMint);
 
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("network") === "local") {
+    state.network = "local";
+    $("networkSelect").value = "local";
+    state.deployAddr = params.get("addr") || "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5";
+    $("deployAddrInput").value = state.deployAddr;
+  } else if (params.get("addr")) {
+    state.deployAddr = params.get("addr");
+    $("deployAddrInput").value = state.deployAddr;
+  }
+
   loadLive();
 })();
