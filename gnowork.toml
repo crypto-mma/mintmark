@@ -1,0 +1,6 @@
+[workspace]
+members = [
+    "./p/banknote",
+    "./r/mintmark",
+    "./r/mintmark_kiosk",
+]

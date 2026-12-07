@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gno-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Build Gno v1.8.1 toolchain
+        run: |
+          git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno.git /tmp/gno-src
+          cd /tmp/gno-src
+          make install_gno
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Verify Gno version
+        run: gno version
+
+      - name: Lint packages and realms
+        run: gno lint ./p/banknote ./r/mintmark ./r/mintmark_kiosk
+
+      - name: Run unit, invariant, and security tests
+        run: gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk

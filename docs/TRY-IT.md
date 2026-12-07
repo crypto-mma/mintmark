@@ -1,0 +1,59 @@
+# Try MintMark in 60 Seconds
+
+Three ways to inspect and interact with MintMark on Onyx Testnet (`onyx-1`) or locally on `gnodev`.
+
+## 1. Browse Live on Gnoweb (Zero Setup)
+
+Open the deployed realms directly in your browser (rendered natively on-chain, zero backend):
+
+- **Vaults & Banknote Gallery**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark`
+- **Demurrage Series (`freigeld`)**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:s/freigeld`
+- **Co-Funded Series (`brew`)**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:s/brew`
+- **Zero-Gas Future Block Simulator**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:sim/freigeld/100/2500`
+- **Tavern Kiosk (1-Tx Checkout)**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark_kiosk`
+
+## 2. Companion Explorer & Demurrage Scrubber (`web/`)
+
+Serve `web/` locally or open the static GitHub Pages URL:
+
+```bash
+python3 -m http.server 8080 --directory web
+```
+
+- Queries `https://rpc.onyx.testnets.gno.land:443` directly via ABCI `vm/qrender` (`:api/state`).
+- Drag the **Simulated Block Height** slider to see exact `BigInt` holder payout vs. Commons Vault share update live.
+- Click **Connect Adena** to execute `Mint` or `CoFundMint` with `ugnot`, or copy the generated `gnokey` command for 1-Tx native coin checkout.
+
+## 3. End-to-End 1-Tx Native Coin Flow via `gnokey`
+
+Fund a testnet key from `https://faucet.gno.land` (`onyx-1`), then run:
+
+```bash
+export DEPLOY_ADDR="g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7"
+export MINTMARK="gno.land/r/${DEPLOY_ADDR}/mintmark"
+export KIOSK="gno.land/r/${DEPLOY_ADDR}/mintmark_kiosk"
+export REMOTE="https://rpc.onyx.testnets.gno.land:443"
+
+# 1) Co-fund mint 500 brew notes (pay 250,000 ugnot; sponsor pool matches 250,000 ugnot)
+gnokey maketx call -pkgpath "$MINTMARK" -func CoFundMint \
+  -args "brew" -args "" -send 250000ugnot \
+  -gas-fee 100000ugnot -gas-wanted 25000000 \
+  -broadcast -chainid onyx-1 -remote "$REMOTE" <your-key>
+
+# 2) Confirm native consensus coin in your bank balance
+gnokey query -remote "$REMOTE" "bank/balances/<your-g1-addr>"
+
+# 3) Verify anti-arbitrage guard: direct EOA Redeem on brew is rejected
+gnokey maketx call -pkgpath "$MINTMARK" -func Redeem \
+  -args "brew" -send "100/${MINTMARK}:brew" \
+  -gas-fee 100000ugnot -gas-wanted 25000000 \
+  -broadcast -chainid onyx-1 -remote "$REMOTE" <your-key>
+# -> aborts: "series is merchant-only; redeem via allowlisted kiosk"
+
+# 4) Spend 500 brew at Tavern Kiosk in ONE transaction (zero approve())
+#    Merchant receives 500,000 ugnot immediately in the same tx!
+gnokey maketx call -pkgpath "$KIOSK" -func Buy \
+  -args "mead" -send "500/${MINTMARK}:brew" \
+  -gas-fee 100000ugnot -gas-wanted 25000000 \
+  -broadcast -chainid onyx-1 -remote "$REMOTE" <your-key>
+```

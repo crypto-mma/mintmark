@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MintMark — Native Realm Banknote Explorer &amp; Demurrage Simulator</title>
+  <meta name="description" content="Zero-backend explorer for MintMark on Onyx Testnet (onyx-1): inspect isolated sub-realm vaults, scrub Gesell demurrage curves, and execute 1-Tx approval-free native coin settlements." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-seal" aria-hidden="true">MM</span>
+        <div>
+          <h1>MintMark</h1>
+          <p class="subtitle">Native Realm Banknotes &middot; Isolated Sub-Vaults &middot; 1-Tx Settlement</p>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <select id="networkSelect" aria-label="Network">
+          <option value="onyx">Onyx Testnet (onyx-1)</option>
+          <option value="local">Local gnodev (127.0.0.1:26657)</option>
+        </select>
+        <button id="refreshBtn" class="btn btn-secondary" type="button">Refresh RPC</button>
+        <button id="adenaBtn" class="btn btn-primary" type="button">Connect Adena</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="status-strip" aria-label="Connection status">
+      <div class="status-left">
+        <span id="rpcDot" class="dot dot-idle"></span>
+        <span id="rpcStatus">Connecting to rpc.onyx.testnets.gno.land...</span>
+      </div>
+      <div class="status-right">
+        <label class="addr-label" for="deployAddrInput">Namespace:</label>
+        <input id="deployAddrInput" class="addr-input" type="text" value="g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7" spellcheck="false" />
+        <a id="gnowebHomeLink" class="link-pill" target="_blank" rel="noopener">Open in Gnoweb &nearr;</a>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Protocol reserves">
+      <article class="kpi-card">
+        <span class="kpi-label">Isolated Vault Reserves</span>
+        <strong id="kpiVault" class="kpi-value tabular">—</strong>
+        <span id="kpiVaultSub" class="kpi-sub">Read via ReadonlyBanker.GetCoin(cur.Sub)</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Active Series / Block</span>
+        <strong id="kpiSeries" class="kpi-value tabular">—</strong>
+        <span id="kpiBlockSub" class="kpi-sub">Chain height —</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">1-Tx Kiosk Settled</span>
+        <strong id="kpiSettled" class="kpi-value tabular">—</strong>
+        <span class="kpi-sub">Zero approve() via BankerTypeOriginSend</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Commons Vault Funded</span>
+        <strong id="kpiCommons" class="kpi-value tabular">—</strong>
+        <span class="kpi-sub">Zero-dust Gesell demurrage accrual</span>
+      </article>
+    </section>
+
+    <section class="workspace-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Live Banknote Series</h2>
+          <span id="solvencyPill" class="pill pill-ok">Checking reserves...</span>
+        </div>
+        <div id="seriesTabs" class="series-tabs" role="tablist"></div>
+        <div id="notePreviewWrap" class="svg-stage" aria-live="polite"></div>
+
+        <div class="audit-table-wrap">
+          <table class="audit-table">
+            <tbody id="auditRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Zero-Dust Block Height Simulator</h2>
+          <span class="pill pill-muted">Exact BigInt Math</span>
+        </div>
+        <p class="hint">
+          Mirrors <code>p/banknote/math.gno</code> integer arithmetic. Drag the block scrubber to inspect exact holder redemption vs. Commons Vault accrual with zero rounding dust.
+        </p>
+
+        <div class="sim-controls">
+          <div class="field">
+            <div class="field-row">
+              <label for="simBlockSlider">Simulated Block Height</label>
+              <strong id="simBlockLabel" class="tabular">#0</strong>
+            </div>
+            <input id="simBlockSlider" type="range" min="0" max="20000" value="0" />
+            <div class="slider-bounds tabular">
+              <span id="simStartBound">Start</span>
+              <span id="simNowBound">Current</span>
+              <span id="simEndBound">Expiry</span>
+            </div>
+          </div>
+
+          <div class="field-inline">
+            <label for="simUnitsInput">Units to Redeem</label>
+            <input id="simUnitsInput" type="number" min="1" step="1" value="100" />
+          </div>
+        </div>
+
+        <div id="decayChartWrap" class="svg-stage"></div>
+
+        <div class="sim-results">
+          <div class="sim-metric">
+            <span>Gross Backing</span>
+            <strong id="simGross" class="tabular">—</strong>
+          </div>
+          <div class="sim-metric sim-metric-holder">
+            <span>Holder Payout</span>
+            <strong id="simHolder" class="tabular">—</strong>
+          </div>
+          <div class="sim-metric sim-metric-commons">
+            <span>Commons Share</span>
+            <strong id="simCommons" class="tabular">—</strong>
+          </div>
+          <div class="sim-metric">
+            <span>Effective Rate</span>
+            <strong id="simRate" class="tabular">—</strong>
+          </div>
+        </div>
+        <p id="simInvariant" class="invariant-line tabular"></p>
+
+        <div class="cli-box">
+          <div class="cli-head">
+            <span>1-Click Copy <code>gnokey</code> CLI Command</span>
+            <button id="copyCliBtn" class="btn btn-small" type="button">Copy</button>
+          </div>
+          <pre id="cliSnippet"><code></code></pre>
+        </div>
+
+        <div class="action-bar">
+          <button id="adenaMintBtn" class="btn btn-primary" type="button">Execute Mint via Adena</button>
+          <a id="gnowebSeriesLink" class="btn btn-secondary" target="_blank" rel="noopener">Inspect on Gnoweb &nearr;</a>
+        </div>
+        <p id="adenaNotice" class="footnote">
+          Wallet note: Minting sends standard <code>ugnot</code> and works in Adena. Spending custom native realm denoms (<code>/gno.land/r/...:sym</code>) is always guaranteed via <code>gnokey maketx call -send</code> if a wallet UI restricts slash/colon denoms.
+        </p>
+      </div>
+    </section>
+
+    <section class="panel kiosk-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Tavern Kiosk &mdash; 1-Tx Approval-Free Merchant Checkout</h2>
+          <p class="hint">Customer sends native banknotes directly to <code>mintmark_kiosk.Buy</code>; the kiosk passes a non-persistable <code>BankerTypeOriginSend</code> banker to <code>mintmark.RedeemWithBanker</code> to burn notes and pay the merchant in <code>ugnot</code> in one transaction.</p>
+        </div>
+        <a id="gnowebKioskLink" class="link-pill" target="_blank" rel="noopener">Open Kiosk in Gnoweb &nearr;</a>
+      </div>
+
+      <div id="kioskMenu" class="kiosk-grid"></div>
+
+      <div class="receipts-wrap">
+        <h3>Live On-Chain 1-Tx Settlement Receipts</h3>
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Block</th>
+              <th>Item</th>
+              <th>Buyer</th>
+              <th class="num">Paid</th>
+              <th class="num">Merchant Payout</th>
+            </tr>
+          </thead>
+          <tbody id="receiptRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <span>MintMark &middot; Zero-backend static client querying Onyx-1 ABCI <code>vm/qrender</code> directly.</span>
+    <span id="walletBadge">Wallet: Not connected</span>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
