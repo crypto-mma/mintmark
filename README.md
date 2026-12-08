@@ -65,11 +65,21 @@ MintMark uses four `v1.8.1` primitives together so every currency series is a fi
 
 ## Live Onyx-1 Deployment
 
-> Namespace: `g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7` (`onyx-1`) — exact live TX hashes, block heights, and gas measurements are tracked in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md).
+All three packages are deployed and `"status":"live"` on Onyx Testnet (`onyx-1`) under namespace `g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7`, with all three monetary modes seeded and verified end-to-end (full TX table in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md)):
 
-- Pure package: `gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote`
-- Main realm: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark`
-- Tavern Kiosk realm: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark_kiosk`
+| Artifact | Block | Live URL |
+| --- | ---: | --- |
+| Pure Package (`banknote`) | `1715392` | https://onyx.testnets.gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote |
+| Main Realm (`mintmark`) | `1715394` | https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark |
+| Tavern Kiosk (`mintmark_kiosk`) | `1715395` | https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark_kiosk |
+| Live JSON State (`:api/state`) | live | https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:api/state |
+
+Key verified live `onyx-1` proof transactions:
+- **1-Tx approval-free Co-Funded Kiosk checkout (`500 brew` -> `500,000 ugnot` instant merchant payout)**: `FlwiQLX3aru0PueeyHdW44SjwkhmRfJ5AKjH13OJ6Ls=` (block `#1715447`)
+- **Mid-window Gesell Demurrage redemption (`200 flash` at `8200 bps` -> `164,000 ugnot` holder + `36,000 ugnot` Commons Vault)**: `tymSU7CD9viAr9ssLcSSEzsqM4qjQeu+dFakskLuUHA=` (block `#1715465`)
+- **Post-expiry `ReclaimExpired("flash")` (`120,000 ugnot` accrued decay protected to Commons + `180,000 ugnot` floor to issuer)**: `8Z+MNBvBEj0yTbqiZgTbH6T4vAVjK8EGGCHu1fMWD8k=` (block `#1715479`)
+
+Live rendered screenshots from `onyx-1` are available in `docs/screenshots/` (`gnoweb-home.png`, `gnoweb-freigeld-detail.png`, `gnoweb-kiosk.png`, `companion-spa.png`).
 
 ## Repository Layout
 

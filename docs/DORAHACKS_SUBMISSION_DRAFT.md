@@ -33,13 +33,17 @@ MintMark combines four Gno-native primitives into one cohesive monetary protocol
 
 ### Verification & Testing
 - **50 passing `gno test` suites** across `p/banknote` (13), `r/mintmark` (28 including 13 adversarial security tests), and `r/mintmark_kiosk` (9 cross-realm E2E tests), zero `gno lint` warnings.
-- **Live on Onyx Testnet (`onyx-1`)** with all 3 modes seeded and verified end-to-end (real TX hashes documented in `docs/MEASUREMENTS.md`).
+- **Live on Onyx Testnet (`onyx-1`)** (`vm/qpkgmeta_json` `"status":"live"` on blocks `#1715392`, `#1715394`, `#1715395`) with all 3 core modes seeded (`grant` +700k blk, `freigeld` +500k blk, `brew` 50:50 Co-Funded) plus a completed `flash` demurrage + `ReclaimExpired` lifecycle:
+  - 1-Tx approval-free Co-Funded Kiosk checkout (`500 brew` -> `500,000 ugnot` instant merchant settlement): TX `FlwiQLX3aru0PueeyHdW44SjwkhmRfJ5AKjH13OJ6Ls=` (`#1715447`)
+  - Mid-window Demurrage `Redeem` (`164,000 ugnot` holder + `36,000 ugnot` Commons Vault, 0 dust): TX `tymSU7CD9viAr9ssLcSSEzsqM4qjQeu+dFakskLuUHA=` (`#1715465`)
+  - Post-expiry `ReclaimExpired` (`120,000 ugnot` Commons decay share + `180,000 ugnot` issuer floor, 0 dust): TX `8Z+MNBvBEj0yTbqiZgTbH6T4vAVjK8EGGCHu1fMWD8k=` (`#1715479`)
 - **Zero-Backend Companion SPA (`web/`)** querying `https://rpc.onyx.testnets.gno.land:443` ABCI `vm/qrender` directly with an interactive `BigInt` demurrage block scrubber.
 
 ## Links (Fill Final URLs Before Submit)
 - **Onyx-1 Main Realm**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark`
 - **Onyx-1 Kiosk Realm**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark_kiosk`
 - **Onyx-1 Pure Package**: `https://onyx.testnets.gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote`
+- **Onyx-1 Live JSON State**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:api/state`
 - **GitHub Repository**: _`<insert public GitHub repo URL after push>`_
 - **Companion Web App (GitHub Pages)**: _`<insert GitHub Pages URL>`_
 - **Demo Video (<= 3 min, 1080p)**: _`<insert YouTube URL + GitHub Release mp4 backup>`_

@@ -75,9 +75,9 @@ run_addpkg() {
   fi
 }
 
-run_addpkg "gno.land/p/${DEPLOY_ADDR}/banknote" "./p/banknote" 25000000 "100000ugnot" "10000000ugnot"
-run_addpkg "gno.land/r/${DEPLOY_ADDR}/mintmark" "./r/mintmark" 40000000 "150000ugnot" "20000000ugnot"
-run_addpkg "gno.land/r/${DEPLOY_ADDR}/mintmark_kiosk" "./r/mintmark_kiosk" 25000000 "100000ugnot" "10000000ugnot"
+run_addpkg "gno.land/p/${DEPLOY_ADDR}/banknote" "./p/banknote" 80000000 "500000ugnot" "15000000ugnot"
+run_addpkg "gno.land/r/${DEPLOY_ADDR}/mintmark" "./r/mintmark" 180000000 "1000000ugnot" "25000000ugnot"
+run_addpkg "gno.land/r/${DEPLOY_ADDR}/mintmark_kiosk" "./r/mintmark_kiosk" 100000000 "600000ugnot" "15000000ugnot"
 
 echo ""
 echo "==> Verifying live status via vm/qpkgmeta_json"
