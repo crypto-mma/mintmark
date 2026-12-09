@@ -41,9 +41,18 @@ An independent review of v1 found real problems. v2 fixes them; all fixes have r
 
 ### Deployment status (honest)
 
-- **Live on onyx-1: v1** at `.../mintmark`, `.../mintmark_kiosk`, `p/.../banknote` (deployed Dec 9, seeded with all three modes; TX hashes in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md)).
-- **v2 is in this repo** at versioned paths `.../mintmark/v2`, `.../mintmark_kiosk/v2`, `p/.../banknote/v2`. It passes 57 tests and a full local `gnodev` end-to-end run (below). It is not yet on onyx-1. `scripts/deploy_onyx.sh` and `scripts/seed_onyx.sh` deploy and seed it.
+| | Code | Where it runs | Deployer namespace |
+| --- | --- | --- | --- |
+| **v1** | commits up to `8af82a3` (Dec 9) | **live on onyx-1** at `.../mintmark`, `.../mintmark_kiosk`, `p/.../banknote`, seeded with all three modes (TX hashes in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md)) | `g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7` |
+| **v2** | from `84a57e3` (Dec 9) to `main` | this repo; 57 tests and a full local `gnodev` end-to-end run pass. **Not yet on onyx-1.** | will deploy from a new key, `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2`, at `.../mintmark/v2`, `.../mintmark_kiosk/v2`, `p/.../banknote/v2` |
+
+- v2 gets a new deployer because the v1 deployer key can no longer sign. v1 stays on chain unchanged as history.
+- `scripts/deploy_onyx.sh` rewrites the namespace in the source to the deploying key's address, then deploys; `scripts/seed_onyx.sh` seeds every mode. Runbook, measured cost and post-deploy checklist: [docs/DEPLOY_V2.md](docs/DEPLOY_V2.md).
 - The companion page tries `/v2` first and falls back to v1, so it works with either.
+
+### Built during the hackathon
+
+Everything in this repo was written during the Gnome Tavern Hackathon (Nov 23 – Dec 18, 2026 KST). The first commit is from Dec 7, 2026; the full history is in `git log`.
 
 ## Architecture
 
