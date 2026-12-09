@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote"
+	"gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote/v2"
 	"gno.land/p/moul/md/v0"
 	"gno.land/p/moul/txlink/v0"
 	"gno.land/p/nt/markdown/sanitize/v0"
@@ -38,8 +38,26 @@ func routeURL(route string) string {
 	return baseURL + ":" + route
 }
 
+// kioskBaseURL maps ".../mintmark" to ".../mintmark_kiosk" and
+// ".../mintmark/v2" to ".../mintmark_kiosk/v2".
 func kioskBaseURL() string {
+	i := strings.LastIndex(baseURL, "/")
+	if i >= 0 && isVersionElem(baseURL[i+1:]) {
+		return baseURL[:i] + "_kiosk" + baseURL[i:]
+	}
 	return baseURL + "_kiosk"
+}
+
+func isVersionElem(s string) bool {
+	if len(s) < 2 || s[0] != 'v' {
+		return false
+	}
+	for i := 1; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func minInt64(a, b int64) int64 {

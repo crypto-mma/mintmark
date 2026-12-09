@@ -2,9 +2,10 @@
 set -euo pipefail
 
 # Deploy MintMark packages sequentially to Onyx Testnet (onyx-1):
-#   1. gno.land/p/<DEPLOY_ADDR>/banknote
-#   2. gno.land/r/<DEPLOY_ADDR>/mintmark
-#   3. gno.land/r/<DEPLOY_ADDR>/mintmark_kiosk
+#   1. gno.land/p/<DEPLOY_ADDR>/banknote/v2
+#   2. gno.land/r/<DEPLOY_ADDR>/mintmark/v2
+#   3. gno.land/r/<DEPLOY_ADDR>/mintmark_kiosk/v2
+# (v1 lives at the same paths without /v2 and stays on chain as history.)
 #
 # Usage:
 #   DEPLOY_KEY=mintmark_deployer ./scripts/deploy_onyx.sh
@@ -30,7 +31,7 @@ fi
 echo "Deploying MintMark to ${CHAIN_ID} (${REMOTE}) from ${DEPLOY_KEY} (${DEPLOY_ADDR})"
 
 # Ensure module paths and internal imports match DEPLOY_ADDR.
-CURRENT_ADDR="$(sed -n 's/^module = "gno\.land\/p\/\([^/]*\)\/banknote"/\1/p' p/banknote/gnomod.toml)"
+CURRENT_ADDR="$(sed -n 's/^module = "gno\.land\/p\/\([^/]*\)\/banknote\/v2"/\1/p' p/banknote/gnomod.toml)"
 if [ "$CURRENT_ADDR" != "$DEPLOY_ADDR" ]; then
   echo "Rewriting module namespace from ${CURRENT_ADDR} -> ${DEPLOY_ADDR}..."
   find p r -type f \( -name '*.gno' -o -name 'gnomod.toml' \) -exec sed -i '' "s/${CURRENT_ADDR}/${DEPLOY_ADDR}/g" {} +
@@ -75,13 +76,13 @@ run_addpkg() {
   fi
 }
 
-run_addpkg "gno.land/p/${DEPLOY_ADDR}/banknote" "./p/banknote" 80000000 "500000ugnot" "15000000ugnot"
-run_addpkg "gno.land/r/${DEPLOY_ADDR}/mintmark" "./r/mintmark" 180000000 "1000000ugnot" "25000000ugnot"
-run_addpkg "gno.land/r/${DEPLOY_ADDR}/mintmark_kiosk" "./r/mintmark_kiosk" 100000000 "600000ugnot" "15000000ugnot"
+run_addpkg "gno.land/p/${DEPLOY_ADDR}/banknote/v2" "./p/banknote" 80000000 "500000ugnot" "15000000ugnot"
+run_addpkg "gno.land/r/${DEPLOY_ADDR}/mintmark/v2" "./r/mintmark" 180000000 "1000000ugnot" "25000000ugnot"
+run_addpkg "gno.land/r/${DEPLOY_ADDR}/mintmark_kiosk/v2" "./r/mintmark_kiosk" 100000000 "600000ugnot" "15000000ugnot"
 
 echo ""
 echo "==> Verifying live status via vm/qpkgmeta_json"
-for p in "gno.land/p/${DEPLOY_ADDR}/banknote" "gno.land/r/${DEPLOY_ADDR}/mintmark" "gno.land/r/${DEPLOY_ADDR}/mintmark_kiosk"; do
+for p in "gno.land/p/${DEPLOY_ADDR}/banknote/v2" "gno.land/r/${DEPLOY_ADDR}/mintmark/v2" "gno.land/r/${DEPLOY_ADDR}/mintmark_kiosk/v2"; do
   echo -n "${p}: "
   gnokey query -remote "$REMOTE" -data "$p" vm/qpkgmeta_json | grep '^data:' || true
 done

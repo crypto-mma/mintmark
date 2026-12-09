@@ -6,13 +6,13 @@ import (
 	"strconv"
 	"strings"
 
-	"gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote"
+	"gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote/v2"
 	"gno.land/p/moul/md/v0"
 	"gno.land/p/moul/txlink/v0"
 	"gno.land/p/nt/markdown/sanitize/v0"
 	"gno.land/p/nt/mux/v0"
 	"gno.land/p/nt/ufmt/v0"
-	"gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark"
+	"gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark/v2"
 )
 
 var (
@@ -34,7 +34,8 @@ func Render(path string) string {
 }
 
 func mintmarkBaseURL() string {
-	return strings.TrimSuffix(kioskBaseURL, "_kiosk")
+	// ".../mintmark_kiosk" -> ".../mintmark", ".../mintmark_kiosk/v2" -> ".../mintmark/v2"
+	return strings.Replace(kioskBaseURL, "_kiosk", "", 1)
 }
 
 func shortAddr(a address) string {

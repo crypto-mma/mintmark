@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote"
+	"gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote/v2"
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
 )
 
-const testPkgPath = "gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark"
+const testPkgPath = "gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark/v2"
 
 var (
 	issuerAddr  = testutils.TestAddress("issuer")
@@ -490,4 +490,15 @@ func TestRenderExpiredAndReclaimedSeriesUI(cur realm, t *testing.T) {
 	uassert.False(t, strings.Contains(reclaimedDetail, "Mint 10 exui"))
 	uassert.False(t, strings.Contains(reclaimedDetail, `<gno-form exec="ReclaimExpired">`))
 	uassert.True(t, strings.Contains(reclaimedDetail, "RECLAIMED (EXPIRED SETTLED)"))
+}
+
+func TestKioskURLKeepsVersionSuffix(t *testing.T) {
+	saved := baseURL
+	defer func() { baseURL = saved }()
+	baseURL = "/r/g1abc/mintmark/v2"
+	uassert.Equal(t, "/r/g1abc/mintmark_kiosk/v2", kioskBaseURL())
+	baseURL = "/r/g1abc/mintmark"
+	uassert.Equal(t, "/r/g1abc/mintmark_kiosk", kioskBaseURL())
+	baseURL = "/r/g1abc/mintmark/vx"
+	uassert.Equal(t, "/r/g1abc/mintmark/vx_kiosk", kioskBaseURL())
 }

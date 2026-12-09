@@ -2,8 +2,10 @@
 set -euo pipefail
 
 # End-to-end local verification on ephemeral gnodev (v1.8.1).
-# Verifies all 3 modes, 1-Tx Kiosk checkout, anti-arbitrage rejection,
-# gnoweb rendering, and :api/state JSON validity.
+# Verifies all 3 modes, one-transaction kiosk checkout to the issuer-bound
+# payout, merchant-only rejection, demurrage late-mint refund, the floor staying
+# redeemable after expiry, gnoweb rendering, and :api/state JSON validity.
+# Needs GNOROOT pointing at a gnolang/gno v1.8.1 checkout if gnodev cannot find it.
 
 export PATH="$(go env GOPATH)/bin:/opt/homebrew/bin:$PATH"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,7 +18,7 @@ mkdir -p "$TMP_DIR/keys"
 DEV_ADDR="g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"
 PATRON_ADDR="g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd"
 cp -R "$ROOT_DIR/gnowork.toml" "$ROOT_DIR/p" "$ROOT_DIR/r" "$TMP_DIR/"
-CUR_ADDR="$(sed -n 's/^module = "gno\.land\/p\/\([^/]*\)\/banknote"/\1/p' "$TMP_DIR/p/banknote/gnomod.toml")"
+CUR_ADDR="$(sed -n 's/^module = "gno\.land\/p\/\([^/]*\)\/banknote\/v2"/\1/p' "$TMP_DIR/p/banknote/gnomod.toml")"
 find "$TMP_DIR/p" "$TMP_DIR/r" -type f \( -name '*.gno' -o -name 'gnomod.toml' \) -exec sed -i '' "s/${CUR_ADDR}/${DEV_ADDR}/g" {} +
 
 printf 'source bonus chronic canvas draft south burst lottery vacant surface solve popular case indicate oppose farm nothing bullet exhibit title speed wink action roast\n\n\n' | \
@@ -34,8 +36,9 @@ for i in $(seq 1 40); do
   sleep 0.5
 done
 
-MINTMARK_PKG="gno.land/r/${DEV_ADDR}/mintmark"
-KIOSK_PKG="gno.land/r/${DEV_ADDR}/mintmark_kiosk"
+MINTMARK_PKG="gno.land/r/${DEV_ADDR}/mintmark/v2"
+KIOSK_PKG="gno.land/r/${DEV_ADDR}/mintmark_kiosk/v2"
+MERCHANT_ADDR="g1p2d69xe8zwds5vjz9c696la9mawp6gfnp9u0ax"
 
 call_dev() {
   local pkg="$1"
@@ -58,12 +61,14 @@ echo "Local Kiosk Address: ${KIOSK_ADDR}"
 call_dev "$MINTMARK_PKG" CreateSeries "" "grant" "Builder Stipend Grant" "1" "1000" "50000" "0" "0" "100000" "false" "$DEV_ADDR" >/dev/null
 call_dev "$MINTMARK_PKG" CreateSeries "" "freigeld" "Tavern Commons Freigeld" "2" "1000" "20000" "6000" "0" "100000" "false" "$PATRON_ADDR" >/dev/null
 call_dev "$MINTMARK_PKG" CreateSeries "2000000ugnot" "brew" "Tavern Co-Funded Brew" "3" "1000" "0" "0" "5000" "100000" "true" "$DEV_ADDR" >/dev/null
-call_dev "$MINTMARK_PKG" AddMerchant "" "brew" "$KIOSK_ADDR" >/dev/null
-call_dev "$KIOSK_PKG" AddItem "" "mead" "Honey Mead" "Spiced tavern honey mead" "brew" "500" "$PATRON_ADDR" >/dev/null
-call_dev "$KIOSK_PKG" AddItem "" "coffee" "Commons Espresso" "Demurrage-funded espresso" "freigeld" "250" "$PATRON_ADDR" >/dev/null
+for sym in grant freigeld brew; do
+  call_dev "$MINTMARK_PKG" AddMerchant "" "$sym" "$KIOSK_ADDR" "$MERCHANT_ADDR" >/dev/null
+done
+call_dev "$KIOSK_PKG" AddItem "" "mead" "Honey Mead" "Spiced tavern honey mead" "brew" "500" >/dev/null
+call_dev "$KIOSK_PKG" AddItem "" "coffee" "Commons Espresso" "Demurrage-funded espresso" "freigeld" "250" >/dev/null
 
-call_dev "$MINTMARK_PKG" Mint "1500000ugnot" "grant" "" >/dev/null
-call_dev "$MINTMARK_PKG" Mint "1000000ugnot" "freigeld" "" >/dev/null
+call_dev "$MINTMARK_PKG" Mint "1500000ugnot" "grant" "" "1500" >/dev/null
+call_dev "$MINTMARK_PKG" Mint "1000000ugnot" "freigeld" "" "1000" >/dev/null
 call_dev "$MINTMARK_PKG" CoFundMint "500000ugnot" "brew" "" >/dev/null
 
 echo "=== Native balances after minting all 3 modes ==="
@@ -77,11 +82,36 @@ else
   echo "PASS: direct EOA redeem blocked by merchant-only rule."
 fi
 
-echo "=== 1-Tx approval-free Kiosk Buy with 500 brew ==="
+bal() { gnokey query -remote http://127.0.0.1:26657 "bank/balances/$1" | sed -n 's/^data: "\(.*\)"/\1/p' | tr ',' '\n' | sed -n "s/^\([0-9]*\)$2\$/\1/p"; }
+
+echo "=== 1-Tx approval-free Kiosk Buy with 500 brew (paid to the issuer-bound payout) ==="
+M0="$(bal "$MERCHANT_ADDR" ugnot)"; M0="${M0:-0}"
 call_dev "$KIOSK_PKG" Buy "500/${MINTMARK_PKG}:brew" "mead" | grep -E '(int64|TX HASH|GAS USED)'
+M1="$(bal "$MERCHANT_ADDR" ugnot)"
+echo "merchant payout address received $((M1 - M0)) ugnot"
+[ "$((M1 - M0))" = "500000" ]
 
 echo "=== 1-Tx approval-free Kiosk Buy with 250 freigeld ==="
 call_dev "$KIOSK_PKG" Buy "250/${MINTMARK_PKG}:freigeld" "coffee" | grep -E '(int64|TX HASH|GAS USED)'
+
+echo "=== Demurrage lifecycle on a 6-block series (flash) ==="
+call_dev "$MINTMARK_PKG" CreateSeries "" "flash" "Flash" "2" "1000" "6" "6000" "0" "10000" "false" "$PATRON_ADDR" >/dev/null
+call_dev "$MINTMARK_PKG" Mint "100000ugnot" "flash" "" "100" >/dev/null
+OUT="$(call_dev "$MINTMARK_PKG" Mint "100000ugnot" "flash" "" "100")"
+BACKING="$(printf '%s' "$OUT" | grep -o '"key":"backing","value":"[0-9]*"' | grep -o '[0-9]*"$' | tr -d '"')"
+REFUND="$(printf '%s' "$OUT" | grep -o '"key":"refund","value":"[0-9]*"' | grep -o '[0-9]*"$' | tr -d '"')"
+echo "late mint of 100 flash: paid ${BACKING} ugnot, ${REFUND} ugnot change refunded"
+[ -n "$REFUND" ] && [ "$REFUND" -gt 0 ] && [ "$((BACKING + REFUND))" = "100000" ]
+for i in 1 2 3 4; do call_dev "$MINTMARK_PKG" SweepCommons "" "flash" >/dev/null; done
+if call_dev "$MINTMARK_PKG" ReclaimExpired "" "flash" >/dev/null 2>&1; then
+  echo "ERROR: reclaim of demurrage series should fail" >&2; exit 1
+else
+  echo "PASS: issuer cannot reclaim a demurrage series"
+fi
+OUT="$(call_dev "$MINTMARK_PKG" Redeem "100/${MINTMARK_PKG}:flash" "flash")"
+PAYOUT="$(printf '%s' "$OUT" | sed -n 's/^(\([0-9]*\) int64)$/\1/p')"
+echo "after expiry, 100 flash redeemed for ${PAYOUT} ugnot (60% floor = 60000)"
+[ "$PAYOUT" = "60000" ]
 
 echo "=== Verify :api/state JSON (mintmark & kiosk) with jq ==="
 B64_MM="$(printf '%s' "${MINTMARK_PKG}:api/state" | base64)"
@@ -95,13 +125,13 @@ curl -sS -X POST http://127.0.0.1:26657 -H 'Content-Type: application/json' \
   | jq -r '.result.response.ResponseBase.Data' | base64 -d | jq '{kioskAddr, receiptCount, totalSettledUgnot, items: (.items | length)}'
 
 echo "=== Verify gnoweb HTML status codes ==="
-for path in "" ":s/freigeld" ":s/brew" ":sim/freigeld/100/2500"; do
-  code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8888/r/${DEV_ADDR}/mintmark${path}")"
-  echo "GET /r/${DEV_ADDR}/mintmark${path} -> HTTP ${code}"
+for path in "" ":s/freigeld" ":s/brew" ":s/flash" ":sim/freigeld/100/2500"; do
+  code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8888/r/${DEV_ADDR}/mintmark/v2${path}")"
+  echo "GET /r/${DEV_ADDR}/mintmark/v2${path} -> HTTP ${code}"
   [ "$code" = "200" ]
 done
-code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8888/r/${DEV_ADDR}/mintmark_kiosk")"
-echo "GET /r/${DEV_ADDR}/mintmark_kiosk -> HTTP ${code}"
+code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8888/r/${DEV_ADDR}/mintmark_kiosk/v2")"
+echo "GET /r/${DEV_ADDR}/mintmark_kiosk/v2 -> HTTP ${code}"
 [ "$code" = "200" ]
 
 echo "ALL LOCAL GNODEV E2E CHECKS PASSED!"

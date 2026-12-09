@@ -5,7 +5,7 @@ import (
 	"chain/banker"
 	"chain/runtime/unsafe"
 
-	"gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote"
+	"gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote/v2"
 )
 
 const nativeDenom = "ugnot"
