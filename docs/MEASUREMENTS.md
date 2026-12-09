@@ -1,23 +1,38 @@
 # MintMark Verification & On-Chain Measurements
 
-Every metric and TX hash below is directly observed from Gno `v1.8.1` execution (`gno test`, local `gnodev`, and live Onyx Testnet `onyx-1`).
+Every number and TX hash below was observed from Gno `v1.8.1` runs: `gno test`, local `gnodev`, and the live Onyx testnet (`onyx-1`).
 
-## 1. Automated Test Suite (`gno v1.8.1`)
+- **v2** (this repo's code, paths `.../v2`): sections 1 and 1b. Verified with tests and a local gnodev end-to-end run. Not yet deployed to onyx-1.
+- **v1** (live on onyx-1 since Dec 9): sections 2 to 4.
 
-Command:
+## 1. Automated Test Suite, v2 (`gno v1.8.1`)
+
 ```bash
 gno lint ./p/banknote ./r/mintmark ./r/mintmark_kiosk
 gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk
 ```
 
-| Package | Test Functions | Result | Highlights |
+| Package | Test functions | Result | Highlights |
 | --- | ---: | --- | --- |
-| `p/banknote` | 13 | PASS (0.91s) | 1,260+ zero-dust prime sweep cases, 128-bit overflow guards, XML & Markdown alt-text escaping, SVG < 6 KB |
-| `r/mintmark` | 28 | PASS (1.34s) | 15 lifecycle/render/boundary tests + 13 adversarial security tests (int64 overflow cap, canonical banker, self-arbitrage, non-payable coin guard, donation attack, non-custodial burn-only) |
-| `r/mintmark_kiosk` | 9 | PASS (0.91s) | 1-Tx `BankerTypeOriginSend` checkout for CoFunded & Demurrage, allowlist gate, exact-price/overflow/stray-coin & expiry guards |
-| **Total** | **50** | **100% PASS** | Zero `gno lint` warnings |
+| `p/banknote/v2` | 16 | PASS | integer-exact quote sweep, `MintCost` rounds up at the current rate, `RequiredBacking` holds for any redemption order (property test), demurrage never closes |
+| `r/mintmark/v2` | 30 | PASS | lifecycle, render and boundary tests plus adversarial tests: overflow caps, canonical banker, self-arbitrage, under/over-payment refund, donation sweep, burn-only, late minter pays current value |
+| `r/mintmark_kiosk/v2` | 10 | PASS | one-transaction checkout for co-funded and demurrage notes, allowlist gate, payout bound by issuer (kiosk cannot redirect), version-aware links |
+| **Total** | **56** | **PASS** | `gno lint` clean |
 
-## 2. Live Onyx Testnet (`onyx-1`) Deployment
+## 1b. Local gnodev End-to-End, v2 (`scripts/verify_local_gnodev.sh`)
+
+Deploys the three v2 packages to a fresh `gnodev`, seeds every mode and checks results from transaction events and bank balances:
+
+| Check | Observed |
+| --- | --- |
+| Direct `Redeem` on the co-funded `brew` series | rejected (merchant-only) |
+| Kiosk `Buy("mead")` with 500 brew | the issuer-bound payout address received `500,000 ugnot` |
+| Late mint of 100 `flash` (demurrage) partway through its window | paid `73,340 ugnot`, `26,660 ugnot` change refunded in the same TX |
+| `ReclaimExpired("flash")` by the issuer after expiry | rejected: demurrage series never close |
+| Redeem 100 `flash` after expiry | `60,000 ugnot` (60% floor), as promised |
+| gnoweb pages for `mintmark/v2`, its series and simulator pages, `mintmark_kiosk/v2` | HTTP 200 |
+
+## 2. Live Onyx Testnet (`onyx-1`) Deployment, v1
 
 - **Chain ID**: `onyx-1` (`https://rpc.onyx.testnets.gno.land:443`)
 - **Deployer / Issuer**: `g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7`
@@ -43,7 +58,9 @@ gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk
 | `brew` | `ModeCoFunded` (`3`) | `g1mlnzmfnwlvdquyazzryp475j364rdtnx6dq73z` | Perpetual, 50:50 match, `MerchantOnly=true` (Kiosk allowlisted) |
 | `flash` | `ModeDemurrage` (`2`) | `g17n9fd6ahw0493y0sgualegq99j7n268c8s2zra` | `#1,715,456` -> `#1,715,476` (+20 blk, 60% floor; reclaimed `#1,715,479`) |
 
-## 3. Live Onyx-1 Seed & Lifecycle Proof Transactions
+## 3. Live Onyx-1 Seed & Lifecycle Proof Transactions, v1
+
+> In v1, row 18 let the issuer close a demurrage series and keep the floor share. v2 removes that: the floor stays redeemable for holders (see 1b).
 
 | # | Action | Block | Gas Used | Storage Fee | TX Hash (Base64 SHA-256) | Verified On-Chain Outcome |
 | ---: | --- | ---: | ---: | ---: | --- | --- |

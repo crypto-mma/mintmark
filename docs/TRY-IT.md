@@ -2,6 +2,8 @@
 
 Three ways to inspect and interact with MintMark on Onyx Testnet (`onyx-1`) or locally on `gnodev`.
 
+> onyx-1 currently runs **v1** (paths below without `/v2`). The v2 code in this repo deploys to `.../mintmark/v2` and `.../mintmark_kiosk/v2`; on v2, `Mint` takes a third argument, the number of units (`-args "freigeld" -args "" -args "100"`), and charges the current value with change refunded. Section 4 runs v2 locally.
+
 ## 1. Browse Live on Gnoweb (Zero Setup)
 
 Open the deployed realms directly in your browser (rendered natively on-chain, zero backend):
@@ -9,12 +11,12 @@ Open the deployed realms directly in your browser (rendered natively on-chain, z
 - **Vaults & Banknote Gallery**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark`
 - **Demurrage Series (`freigeld`)**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:s/freigeld`
 - **Co-Funded Series (`brew`)**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:s/brew`
-- **Zero-Gas Future Block Simulator**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:sim/freigeld/100/2500`
-- **Tavern Kiosk (1-Tx Checkout)**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark_kiosk`
+- **Future Block Simulator (no gas)**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:sim/freigeld/100/2500`
+- **Tavern Kiosk (one-transaction checkout)**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark_kiosk`
 
 ## 2. Companion Explorer & Demurrage Scrubber (`web/`)
 
-Serve `web/` locally or open the static GitHub Pages URL:
+Open https://mintmark-app-seven.vercel.app, or serve `web/` locally:
 
 ```bash
 python3 -m http.server 8080 --directory web
@@ -22,7 +24,7 @@ python3 -m http.server 8080 --directory web
 
 - Queries `https://rpc.onyx.testnets.gno.land:443` directly via ABCI `vm/qrender` (`:api/state`).
 - Drag the **Simulated Block Height** slider to see exact `BigInt` holder payout vs. Commons Vault share update live.
-- Click **Connect Adena** to execute `Mint` or `CoFundMint` with `ugnot`, or copy the generated `gnokey` command for 1-Tx native coin checkout.
+- Click **Connect Adena** to mint (`Mint` / `CoFundMint`, paid in `ugnot`) and to pay at the kiosk (**Pay with Adena** sends the notes with `Buy`). Every action also has a copyable `gnokey` command.
 
 ## 3. End-to-End 1-Tx Native Coin Flow via `gnokey`
 
@@ -56,4 +58,13 @@ gnokey maketx call -pkgpath "$KIOSK" -func Buy \
   -args "mead" -send "500/${MINTMARK}:brew" \
   -gas-fee 100000ugnot -gas-wanted 25000000 \
   -broadcast -chainid onyx-1 -remote "$REMOTE" <your-key>
+```
+
+## 4. Run v2 Locally
+
+```bash
+export GNOROOT=<path to a gno v1.8.1 checkout>
+KEEP_NODE=1 ./scripts/verify_local_gnodev.sh     # deploys v2, seeds, checks, leaves gnodev up
+python3 -m http.server 8080 --directory web
+# open http://localhost:8080/?network=local  (the page finds mintmark/v2 automatically)
 ```

@@ -1,55 +1,49 @@
-# DoraHacks BUIDL Submission Draft — MintMark
+# DoraHacks BUIDL Submission Draft: MintMark
 
-> **Naming Compliance (Section 8)**: Project name `MintMark` (`p/banknote`, `r/mintmark`, `r/mintmark_kiosk`) does not contain `"Gno"` or imply official affiliation.
+Paste-ready text for the BUIDL form. The only open field is the demo video link.
 
-## BUIDL Title
-**MintMark**
+## Title
+MintMark
 
-## One-Line Tagline
-100%-backed programmable native banknotes with isolated `cur.Sub` vaults, Silvio Gesell demurrage, and 1-Tx approval-free merchant settlement on Gno.land.
+## Tagline
+Prepaid community vouchers on Gno.land: fully backed by GNOT, spent in one transaction, paid out only to the address the issuer chose.
 
 ## Category
-DeFi / Public Goods / Native Payments Infrastructure
+Payments / Public goods
 
-## Detailed Description (Paste-Ready)
+## Links
+- Try it (companion page): https://mintmark-app-seven.vercel.app
+- GitHub: https://github.com/f-lab-jd/mintmark
+- Realm on onyx-1 (gnoweb): https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark
+- Kiosk on onyx-1: https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark_kiosk
+- Live JSON state: https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:api/state
+- Demo video: `<YouTube link>`
 
-### Problem
-DAO grants, event meal stipends, and community vouchers on-chain usually rely on map-based token contracts (ERC20/GRC20). That creates three structural headaches:
-1. **Two-transaction checkout friction & allowance risk**: Every user must `Approve()` before a merchant contract can call `TransferFrom()`.
-2. **Co-mingled treasury risk**: Multiple voucher campaigns sitting inside one contract address share blast radius if any single campaign's accounting has a bug.
-3. **Passive hoarding & subsidy arbitrage**: Unspent grants sit idle forever, and sponsor-matched vouchers can be cashed out directly unless merchant settlement is enforced on-chain.
+## Description
 
-### Solution — Built Specifically for Gno `v1.8.1`
-MintMark combines four Gno-native primitives into one cohesive monetary protocol:
-- **First-Class Native Coins (`BankerTypeRealmIssue`)**: Every series mints `/gno.land/r/<addr>/mintmark:<symbol>` directly in the consensus bank module (`bank/balances`), transferable with standard `MsgSend`.
-- **Isolated Sub-Realm Vaults (`cur.Sub("s/" + symbol)`)**: Each currency series locks its `ugnot` backing in its own derived sub-realm bank account, giving VM-level isolation across series.
-- **1-Tx Approval-Free Merchant Checkout (`BankerTypeOriginSend`)**: Buyers attach native notes directly to `mintmark_kiosk.Buy` via `-send`. The kiosk creates a non-persistable `BankerTypeOriginSend` banker and calls `mintmark.RedeemWithBanker`, which verifies `banker.IsCanonical(ob)` and the merchant allowlist, burns the notes from `cur.Address()`, and settles `ugnot` straight to the merchant inside the same transaction.
-- **Deterministic On-Chain Engraving & Proof of Reserves (`p/nt/svg/v0`)**: Every Gnoweb page checks `ReadonlyBanker.GetCoin(subAddr, "ugnot")` against `TotalCoin(denom) * BackingPerUnit` and renders a Guilloché SVG banknote, consensus solvency bar, and demurrage curve with zero backend.
+### The problem
+Meal vouchers at an event, a guild's drink tab, a sponsor matching a local stipend: someone prepays, people spend, a shop gets paid. On-chain this usually means a token contract plus `approve` and `transferFrom`, all campaigns sharing one treasury, and a shop trusting the issuer to pay out.
 
-### Three Monetary Modes
-1. **Expiring Grant (`grant`)**: 100% `ugnot`-backed notes with block-height expiry; unredeemed backing returns cleanly to the issuer after expiry.
-2. **Gesell Demurrage (`freigeld`)**: Linear holding decay down to `FloorBps` over `[StartHeight, ExpiryHeight)`. Exact 128-bit integer arithmetic (`HolderPayout + CommonsShare == GrossBacking`, zero rounding dust) routes every decayed `ugnot` to the series Commons Vault—both on live redemptions and on post-expiry reclaim.
-3. **Co-Funded Merchant Note (`brew`)**: Users pay `(10000 - MatchBps)/10000` and a sponsor match pool supplies the remainder to reach 100% backing. Strictly `MerchantOnly` to block direct EOA self-arbitrage while settling 1-Tx at allowlisted kiosks.
+### What MintMark does
+- **Each series is a real coin.** Notes are issued with `BankerTypeRealmIssue` as `/gno.land/r/<addr>/mintmark:<symbol>`, so they show up in `bank/balances` and move with a plain send.
+- **Each series has its own vault.** GNOT backing sits in `cur.Sub("s/"+symbol)`. Every gnoweb page shows the vault next to what holders are owed right now.
+- **Pay in one transaction.** The buyer sends notes with `mintmark_kiosk.Buy`. The kiosk passes a per-transaction `OriginSend` banker to MintMark, which burns the notes and pays the shop in GNOT. No approve step.
+- **The issuer decides who gets paid.** `AddMerchant(symbol, kiosk, payoutAddr)` binds a shop's payout address; a kiosk cannot redirect it.
 
-### Verification & Testing
-- **50 passing `gno test` suites** across `p/banknote` (13), `r/mintmark` (28 including 13 adversarial security tests), and `r/mintmark_kiosk` (9 cross-realm E2E tests), zero `gno lint` warnings.
-- **Live on Onyx Testnet (`onyx-1`)** (`vm/qpkgmeta_json` `"status":"live"` on blocks `#1715392`, `#1715394`, `#1715395`) with all 3 core modes seeded (`grant` +700k blk, `freigeld` +500k blk, `brew` 50:50 Co-Funded) plus a completed `flash` demurrage + `ReclaimExpired` lifecycle:
-  - 1-Tx approval-free Co-Funded Kiosk checkout (`500 brew` -> `500,000 ugnot` instant merchant settlement): TX `FlwiQLX3aru0PueeyHdW44SjwkhmRfJ5AKjH13OJ6Ls=` (`#1715447`)
-  - Mid-window Demurrage `Redeem` (`164,000 ugnot` holder + `36,000 ugnot` Commons Vault, 0 dust): TX `tymSU7CD9viAr9ssLcSSEzsqM4qjQeu+dFakskLuUHA=` (`#1715465`)
-  - Post-expiry `ReclaimExpired` (`120,000 ugnot` Commons decay share + `180,000 ugnot` issuer floor, 0 dust): TX `8Z+MNBvBEj0yTbqiZgTbH6T4vAVjK8EGGCHu1fMWD8k=` (`#1715479`)
-- **Zero-Backend Companion SPA (`web/`)** querying `https://rpc.onyx.testnets.gno.land:443` ABCI `vm/qrender` directly with an interactive `BigInt` demurrage block scrubber.
+### Three kinds of notes
+1. **Expiring** (`grant`): full value until an expiry block; afterwards the issuer can take back what was not spent.
+2. **Demurrage** (`freigeld`): loses value linearly to a floor, then holds the floor forever. The lost part goes to a commons address fixed at creation. Minting costs the current value, rounded up, with change refunded.
+3. **Co-funded** (`brew`): a sponsor pays part of each note; these notes can only be spent at allowlisted shops, so nobody can mint cheap and cash out.
 
-## Links (Fill Final URLs Before Submit)
-- **Onyx-1 Main Realm**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark`
-- **Onyx-1 Kiosk Realm**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark_kiosk`
-- **Onyx-1 Pure Package**: `https://onyx.testnets.gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote`
-- **Onyx-1 Live JSON State**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:api/state`
-- **GitHub Repository**: _`<insert public GitHub repo URL after push>`_
-- **Companion Web App (GitHub Pages)**: _`<insert GitHub Pages URL>`_
-- **Demo Video (<= 3 min, 1080p)**: _`<insert YouTube URL + GitHub Release mp4 backup>`_
+### What we verified
+- 56 `gno test` functions pass, `gno lint` clean. They include a property test that redeems in random orders and checks the vault always covers what is owed.
+- A local `gnodev` script deploys v2, runs every flow and checks the money moved as promised (shop payout, refund on a late mint, floor after expiry, refused reclaim, gnoweb pages).
+- v1 has been live on onyx-1 since Dec 9 with all three modes seeded; transaction hashes are in `docs/MEASUREMENTS.md`.
 
-## Pre-Submission JD Checklist (`[UI 확인 필요]`)
-- [ ] Confirm logged-in DoraHacks Gnome Tavern terms have no Korea-specific restriction and note KYC deadline.
-- [ ] Confirm 1st-place retention multiplier cap (3-month & 6-month milestones) on DoraHacks detail page.
-- [ ] Verify all links (GitHub, Onyx Gnoweb, GitHub Pages, YouTube) return HTTP 200 in an incognito browser window.
-- [ ] Submit at least 24 hours before deadline (**2026-12-18 10:00 KST / 01:00 UTC**).
+### Honest limits
+- onyx-1 runs v1. v2 fixes v1's demurrage pricing and payout-binding problems and is in the repo and tested locally, but is not yet deployed on onyx-1.
+- Paying with Adena sends a realm-issued denom; this has not yet been confirmed end to end with a real wallet. The gnokey command always works.
+- All activity so far comes from the team's own wallets.
+
+### What's next
+Deploy v2, run a real voucher round with a Gno community event, and add a shop-side page that shows today's takings.

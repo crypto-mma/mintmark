@@ -1,126 +1,86 @@
 # MintMark
 
-100%-backed programmable native banknotes on Gno.land (`onyx-1`), built on `v1.8.1` realm-issued consensus coins (`BankerTypeRealmIssue`), isolated sub-realm vaults (`cur.Sub`), and single-transaction approval-free merchant settlement (`BankerTypeOriginSend`).
+Prepaid community vouchers on Gno.land. An issuer locks GNOT in a vault and gets a series of notes (`brew`, `grant`, `freigeld`, ...). People spend the notes at a shop and the shop is paid in GNOT from that vault, in one transaction. Every note is a real coin in the chain's bank module, not a balance inside a contract map.
 
-## Why Native Banknotes Instead of GRC20
+**Try it:** https://mintmark-app-seven.vercel.app (static page, reads the chain directly; connect Adena to mint and pay)
+**Code:** https://github.com/f-lab-jd/mintmark
 
-Standard token realms store balances in an `avl.Tree` map and require two transactions (`Approve` then `TransferFrom`) plus persistent allowance risk before a merchant realm can accept payment.
+## For judges: three links, two minutes
 
-MintMark uses four `v1.8.1` primitives together so every currency series is a first-class coin in the consensus bank module:
+1. **The realm itself, rendered by gnoweb:** https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark — each series shows its banknote, its vault balance and whether the vault covers every note.
+2. **The shop:** https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark_kiosk — menu items priced in notes and the receipts of past purchases.
+3. **The companion page:** https://mintmark-app-seven.vercel.app — a three-step walkthrough (get notes → pay at the kiosk → see the receipt), plus a slider that shows what a decaying note is worth at any future block.
 
-1. **First-class native coins (`BankerTypeRealmIssue`)**: Each series mints `/gno.land/r/<addr>/mintmark:<symbol>` directly into user bank accounts. Notes transfer with standard `MsgSend` and appear in `gnokey query bank/balances`.
-2. **Per-series vault isolation (`cur.Sub("s/" + symbol)`)**: Each series locks its `ugnot` collateral in its own derived sub-realm bank account. Series A's redemption or expiry logic cannot reach Series B's reserves at the VM bank keeper level.
-3. **1-Tx approval-free checkout (`BankerTypeOriginSend`)**: A buyer sends native notes directly to `mintmark_kiosk.Buy` in one transaction (`-send "500/gno.land/r/.../mintmark:brew"`). The kiosk creates a non-persistable `BankerTypeOriginSend` banker and passes it to `mintmark.RedeemWithBanker`, which verifies `banker.IsCanonical(ob)` and the merchant allowlist, burns the notes from `cur.Address()`, and pays `ugnot` straight to the merchant inside the same transaction.
-4. **Consensus-level proof of reserves (`NewReadonlyBanker`)**: Every `Render()` compares live `ro.GetCoin(subAddr, "ugnot")` against `ro.TotalCoin(denom) * BackingPerUnit` and engraves a deterministic SVG banknote, reserve bar, and demurrage curve using `p/nt/svg/v0`.
+## What problem it solves
 
-## Three Monetary Modes
+Hackathon meal vouchers, guild perks, local "spend it here" stipends and matched civic vouchers all have the same shape: someone prepays, people spend, shops get paid. On most chains this becomes a token contract plus `approve` + `transferFrom`, and the shop has to trust that the issuer will actually pay out. MintMark makes three guarantees instead:
 
-| Mode | Rule | Target Use Case |
+- **Fully backed.** Each series holds its GNOT in its own sub-account (`cur.Sub("s/"+symbol)`). Any page shows the vault balance next to what holders could redeem right now.
+- **One transaction to pay.** The buyer sends notes with the `Buy` call. The kiosk hands MintMark a per-transaction banker; MintMark burns the notes and pays the shop in GNOT. No approve step.
+- **The issuer picks who gets paid, not the shop software.** `AddMerchant(symbol, kioskRealm, payoutAddr)` binds a shop's payout address. A kiosk realm cannot redirect money elsewhere.
+
+## Three kinds of notes
+
+| Mode | How it behaves | Example |
 | --- | --- | --- |
-| `ModeExpiring` (`1`) | 100% `ugnot` backed until `ExpiryHeight`; issuer reclaims unredeemed backing after expiry. | DAO builder stipends, hackathon meal vouchers, time-boxed grants. |
-| `ModeDemurrage` (`2`) | Linear Silvio Gesell holding decay from `100%` to `FloorBps` over `[StartHeight, ExpiryHeight)`. Every decayed `ugnot` (including integer division remainder) routes to `CommonsAddr`. | Velocity-encouraging community currencies that fund a shared commons vault. |
-| `ModeCoFunded` (`3`) | User pays `(10000 - MatchBps) / 10000` and a sponsor match pool supplies the rest to reach 100% backing. Strictly `MerchantOnly` to block self-arbitrage. | Local merchant subsidies, matched civic vouchers, guild perks. |
+| Expiring | Worth full value until an expiry block. After that the issuer can take back what was not spent. | Hackathon meal vouchers |
+| Demurrage (*freigeld*) | Loses value linearly from 100% to a floor, then stays at the floor forever. The lost part goes to a commons address chosen at creation, never to the issuer. Holding costs something, so notes circulate. | Community currency that funds a shared pool |
+| Co-funded | A sponsor pays part of each note (e.g. 50%). To stop people minting cheap and cashing out, these notes can only be spent at allowlisted shops. | Matched local vouchers |
 
-### Zero-Dust Accounting Invariants
+## What changed in v2 (and why)
 
-- All math in `p/banknote` uses pure integer arithmetic (`int64` with 128-bit `math/bits` intermediates—no floating point).
-- Before expiry: `HolderPayout + CommonsShare == units * BackingPerUnit` holds to the exact `ugnot`.
-- After expiry on `ModeDemurrage`: `ReclaimExpired` computes the accrued decay share `(10000 - FloorBps)` of any unredeemed supply and transfers it to `CommonsAddr` before returning the remaining floor share to the issuer.
-- Non-custodial burn-only: `RemoveCoin` is only ever called on `cur.Address()` for notes explicitly sent in the active transaction; no admin function can burn coins from a holder's account.
+An independent review of v1 found real problems. v2 fixes them; all fixes have regression tests.
+
+| v1 problem | v2 behaviour |
+| --- | --- |
+| A demurrage note minted late still cost full price but was already worth less. | Mint costs the note's *current* value, rounded up; extra GNOT is refunded in the same transaction. |
+| After expiry a demurrage series could be closed and holders lost the floor. | Demurrage series never close. The floor stays redeemable forever; `ReclaimExpired` is refused. |
+| The kiosk chose who got paid. | The issuer binds the payout address in `AddMerchant`; the kiosk only routes. |
+| Decay sat in the vault until expiry. | Anything above what holders are owed is swept to the commons after each mint/redeem, or by anyone via `SweepCommons`. |
+
+### Deployment status (honest)
+
+- **Live on onyx-1: v1** at `.../mintmark`, `.../mintmark_kiosk`, `p/.../banknote` (deployed Dec 9, seeded with all three modes; TX hashes in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md)).
+- **v2 is in this repo** at versioned paths `.../mintmark/v2`, `.../mintmark_kiosk/v2`, `p/.../banknote/v2`. It passes 56 tests and a full local `gnodev` end-to-end run (below). It is not yet on onyx-1. `scripts/deploy_onyx.sh` and `scripts/seed_onyx.sh` deploy and seed it.
+- The companion page tries `/v2` first and falls back to v1, so it works with either.
 
 ## Architecture
 
 ```text
-+-------------------------------------------------------------------+
-| p/<addr>/banknote   (Pure stateless package)                      |
-|  - Spec validation & int64 overflow guards                        |
-|  - Quote / CoFundUnitsForPayment / ReclaimSplit (zero-dust math)  |
-|  - Guilloche SVG banknote, decay curve & solvency bar (p/nt/svg)  |
-+---------------------------------+---------------------------------+
-                                  | imported by
-                                  v
-+-------------------------------------------------------------------+
-| r/<addr>/mintmark   (Main currency & vault realm)                 |
-|  - cur.Sub("s/" + sym) isolated ugnot vault per series            |
-|  - BankerTypeRealmIssue -> /gno.land/r/<addr>/mintmark:<sym>      |
-|  - CreateSeries / Mint / CoFundMint / Redeem / RedeemWithBanker   |
-|  - ReclaimExpired / TopUpMatchPool / AddMerchant / Quote          |
-|  - Multi-page Gnoweb UI + :sim/... + :api/state JSON              |
-+---------------------------------+---------------------------------+
-                                  ^
-                                  | 1-Tx cross(cur) + BankerTypeOriginSend
-                                  | (non-persistable, canonical-checked)
-+-------------------------------------------------------------------+
-| r/<addr>/mintmark_kiosk   (Composable merchant checkout realm)    |
-|  - Buy(itemID) accepts native notes via -send (zero approve())    |
-|  - Instant ugnot settlement to merchant + on-chain receipt ledger |
-+-------------------------------------------------------------------+
-                                  ^
-                                  | ABCI vm/qrender (:api/state)
-+-------------------------------------------------------------------+
-| web/   (Zero-backend static Companion SPA)                        |
-|  - Direct Onyx-1 RPC queries, live demurrage scrubber, Adena/CLI  |
-+-------------------------------------------------------------------+
+p/<addr>/banknote/v2       pure package: rules, integer math (Quote, MintCost, RequiredBacking), SVG banknote
+        │ imported by
+r/<addr>/mintmark/v2       vaults (cur.Sub per series), RealmIssue coins, Mint / CoFundMint / Redeem,
+        ▲                  RedeemWithBanker, AddMerchant(payout), SweepCommons, gnoweb pages, :api/state JSON
+        │ cross call with a per-transaction OriginSend banker
+r/<addr>/mintmark_kiosk/v2 Buy(itemID): takes notes sent with the call, gets the shop paid, writes a receipt
+        ▲
+        │ ABCI vm/qrender (no backend)
+web/                       static companion page (Vercel), Adena for Mint and Buy
 ```
 
-## Live Onyx-1 Deployment
+All amounts are integers. Before expiry, *holder gets + already decayed = face value*, to the ugnot. A property test redeems notes in random orders and checks the vault always covers what is owed.
 
-All three packages are deployed and `"status":"live"` on Onyx Testnet (`onyx-1`) under namespace `g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7`, with all three monetary modes seeded and verified end-to-end (full TX table in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md)):
-
-| Artifact | Block | Live URL |
-| --- | ---: | --- |
-| Pure Package (`banknote`) | `1715392` | https://onyx.testnets.gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote |
-| Main Realm (`mintmark`) | `1715394` | https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark |
-| Tavern Kiosk (`mintmark_kiosk`) | `1715395` | https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark_kiosk |
-| Live JSON State (`:api/state`) | live | https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:api/state |
-
-Key verified live `onyx-1` proof transactions:
-- **1-Tx approval-free Co-Funded Kiosk checkout (`500 brew` -> `500,000 ugnot` instant merchant payout)**: `FlwiQLX3aru0PueeyHdW44SjwkhmRfJ5AKjH13OJ6Ls=` (block `#1715447`)
-- **Mid-window Gesell Demurrage redemption (`200 flash` at `8200 bps` -> `164,000 ugnot` holder + `36,000 ugnot` Commons Vault)**: `tymSU7CD9viAr9ssLcSSEzsqM4qjQeu+dFakskLuUHA=` (block `#1715465`)
-- **Post-expiry `ReclaimExpired("flash")` (`120,000 ugnot` accrued decay protected to Commons + `180,000 ugnot` floor to issuer)**: `8Z+MNBvBEj0yTbqiZgTbH6T4vAVjK8EGGCHu1fMWD8k=` (block `#1715479`)
-
-Live rendered screenshots from `onyx-1` are available in `docs/screenshots/` (`gnoweb-home.png`, `gnoweb-freigeld-detail.png`, `gnoweb-kiosk.png`, `companion-spa.png`).
-
-## Repository Layout
-
-```text
-.
-├── gnowork.toml                  # Local Gno workspace (p/banknote, r/mintmark, r/mintmark_kiosk)
-├── p/banknote/                   # Pure package: rules, zero-dust math, SVG engraving, 13 tests
-├── r/mintmark/                   # Main realm: vaults, issuance, redemption, Gnoweb UI, 28 tests
-├── r/mintmark_kiosk/             # Composable 1-Tx merchant checkout realm, 9 tests
-├── web/                          # Zero-backend static explorer & demurrage block scrubber
-├── scripts/                      # deploy_onyx.sh, seed_onyx.sh, verify_local_gnodev.sh
-├── docs/                         # TRY-IT.md, MEASUREMENTS.md, DEMO_SCRIPT_165S.md, submission draft
-└── .github/workflows/ci.yml      # Gno v1.8.1 lint + full test suite
-```
-
-## Running Tests & Local Node
+## Run it yourself
 
 Requires Go and Gno `v1.8.1` (`gno`, `gnokey`, `gnodev`).
 
 ```bash
-# Lint and run all 50 unit, invariant, and adversarial security tests
 gno lint ./p/banknote ./r/mintmark ./r/mintmark_kiosk
-gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk
+gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk      # 56 tests
 
-# Run full local gnodev E2E verification (3 modes, anti-arbitrage check, 1-Tx Kiosk Buy, gnoweb 200 OK)
-./scripts/verify_local_gnodev.sh
+# Local chain: deploys v2, seeds every mode, checks payouts, refunds,
+# the floor after expiry, the refused reclaim, and that gnoweb pages return 200.
+./scripts/verify_local_gnodev.sh            # KEEP_NODE=1 leaves gnodev running
+python3 -m http.server 8080 --directory web # then open http://localhost:8080/?network=local
 ```
 
-To inspect the Companion SPA locally:
+Step-by-step `gnokey` commands: [docs/TRY-IT.md](docs/TRY-IT.md). Screenshots: `docs/screenshots/` (`companion-spa-v2-local.png` and `gnoweb-v2-freigeld-local.png` are v2 on local gnodev; the others are v1 on onyx-1).
 
-```bash
-python3 -m http.server 8080 --directory web
-# Open http://localhost:8080
-```
+## Known limits
 
-See [docs/TRY-IT.md](docs/TRY-IT.md) for step-by-step Onyx-1 interaction commands (`gnokey`, Gnoweb, and Adena).
-
-## Known Limitations & Design Notes
-
-- **Custom native denom UI in browser wallets**: `Mint` and `CoFundMint` send standard `ugnot` and work directly with Adena `DoContract`. Sending realm-qualified native coin denoms (`/gno.land/r/<addr>/mintmark:<sym>`) for `Redeem` and `mintmark_kiosk.Buy` is natively supported by `gnokey maketx call -send` and `gnoweb` `txlink.SetSend`, while some browser wallet signing dialogs may not yet render custom slash/colon denoms. Every Gnoweb page and the Companion SPA provide exact 1-click copy `gnokey` commands alongside transaction links.
-- **Direct vault donations**: If a third party sends `ugnot` directly to a `cur.Sub` address outside `Mint`, consensus solvency checks (`vault >= required`) remain green and `ReclaimExpired` accounts for and sweeps excess funds to the issuer upon expiry so no `ugnot` is permanently stranded.
+- **Wallet support for note denoms.** Minting sends plain `ugnot` and works in Adena. Paying at the kiosk sends a realm-issued denom (`/gno.land/r/<addr>/mintmark:brew`). Adena's `DoContract` passes the `send` field through as a string, but this has not yet been confirmed end to end with a real wallet; the gnokey command always works.
+- **Test activity so far comes from the team's own wallets.** There are no outside users yet.
+- **Testnet only.** Nothing here has been audited.
 
 ## License
 
