@@ -248,7 +248,7 @@ func TestCoFundSplitAndPaymentInversion(t *testing.T) {
 	uassert.Equal(t, int64(3000), gross3)
 }
 
-func TestReclaimSplitDemurrageAndDonations(t *testing.T) {
+func TestReclaimSplitRejectsDemurrageAndSweepsDonations(t *testing.T) {
 	dem := Spec{
 		Symbol:         "freigeld",
 		Title:          "Freigeld",
@@ -256,18 +256,170 @@ func TestReclaimSplitDemurrageAndDonations(t *testing.T) {
 		BackingPerUnit: 1000,
 		StartHeight:    100,
 		ExpiryHeight:   1100,
-		FloorBps:       6000, // 40% to commons, 60% to issuer on unredeemed supply
+		FloorBps:       6000,
 		MaxSupply:      1000,
 	}
-	// 10 unredeemed units (10,000 backing), 500 pending commons, plus 250 accidental donation = 10,750 vault.
-	res, err := ReclaimSplit(dem, 10, 500, 0, 10750)
+	_, err := ReclaimSplit(dem, 10, 0, 0, 10000)
+	uassert.Error(t, err, "demurrage series never close")
+
+	exp := Spec{
+		Symbol:         "grant",
+		Title:          "Grant",
+		Mode:           ModeExpiring,
+		BackingPerUnit: 1000,
+		StartHeight:    100,
+		ExpiryHeight:   1100,
+		MaxSupply:      1000,
+	}
+	// 10 unredeemed units (10,000 backing) plus a 250 ugnot stray donation.
+	res, err := ReclaimSplit(exp, 10, 0, 0, 10250)
 	urequire.NoError(t, err)
 	uassert.Equal(t, int64(10000), res.RemainingBacking)
-	uassert.Equal(t, int64(4000), res.ExpiredCommonsShare)
-	uassert.Equal(t, int64(4500), res.CommonsPayout)
-	uassert.Equal(t, int64(6250), res.IssuerPayout)
+	uassert.Equal(t, int64(0), res.CommonsPayout)
+	uassert.Equal(t, int64(10250), res.IssuerPayout)
 	uassert.Equal(t, int64(250), res.ExcessDonation)
-	uassert.Equal(t, int64(10750), res.CommonsPayout+res.IssuerPayout)
+}
+
+func TestDemurrageFloorStaysRedeemableAfterExpiry(t *testing.T) {
+	spec := Spec{
+		Symbol:         "freigeld",
+		Title:          "Freigeld",
+		Mode:           ModeDemurrage,
+		BackingPerUnit: 1000,
+		StartHeight:    100,
+		ExpiryHeight:   1100,
+		FloorBps:       6000,
+		MaxSupply:      10000,
+	}
+	for _, h := range []int64{1100, 1101, 50000, 9_000_000} {
+		rate, closed := RateBps(spec, h)
+		uassert.False(t, closed)
+		uassert.Equal(t, int64(6000), rate)
+		q, err := Quote(spec, 10, h)
+		urequire.NoError(t, err)
+		uassert.False(t, q.Expired)
+		uassert.Equal(t, int64(6000), q.HolderPayout)
+	}
+	uassert.False(t, spec.IsClosed(9_000_000))
+	// Minting stops at expiry even though redemption stays open.
+	_, err := MintCost(spec, 1, 1100)
+	uassert.Error(t, err)
+
+	exp := spec
+	exp.Mode = ModeExpiring
+	exp.FloorBps = 0
+	uassert.True(t, exp.IsClosed(1100))
+}
+
+func TestMintCostChargesCurrentValueRoundedUp(t *testing.T) {
+	spec := Spec{
+		Symbol:         "freigeld",
+		Title:          "Freigeld",
+		Mode:           ModeDemurrage,
+		BackingPerUnit: 997,
+		StartHeight:    1000,
+		ExpiryHeight:   1000 + 7919,
+		FloorBps:       3333,
+		MaxSupply:      1_000_000,
+	}
+	prev := int64(-1)
+	for h := int64(1000); h < 1000+7919; h += 613 {
+		for _, u := range []int64{1, 7, 101} {
+			cost, err := MintCost(spec, u, h)
+			urequire.NoError(t, err)
+			q, err := Quote(spec, u, h)
+			urequire.NoError(t, err)
+			// Minting then redeeming in the same block can never make money...
+			urequire.True(t, cost >= q.HolderPayout)
+			// ...and costs at most 1 ugnot of rounding.
+			urequire.True(t, cost-q.HolderPayout <= 1)
+		}
+		// The price of a note never rises as blocks pass.
+		c, _ := MintCost(spec, 101, h)
+		if prev >= 0 {
+			urequire.True(t, c <= prev)
+		}
+		prev = c
+	}
+	// Midpoint of a 100% -> 60% window: a late minter pays 80%, not 100%.
+	mid := Spec{Symbol: "mid", Title: "Mid", Mode: ModeDemurrage, BackingPerUnit: 1000, StartHeight: 100, ExpiryHeight: 1100, FloorBps: 6000, MaxSupply: 100}
+	cost, err := MintCost(mid, 10, 600)
+	urequire.NoError(t, err)
+	uassert.Equal(t, int64(8000), cost)
+}
+
+// TestRequiredBackingCoversAnyRedemptionOrder replays mints, redemptions and
+// commons sweeps across a demurrage window with awkward prime numbers and
+// checks the vault always covers every holder, and that a sweep leaves the
+// vault at exactly RequiredBacking (nothing unassigned).
+func TestRequiredBackingCoversAnyRedemptionOrder(t *testing.T) {
+	spec := Spec{
+		Symbol:         "freigeld",
+		Title:          "Freigeld",
+		Mode:           ModeDemurrage,
+		BackingPerUnit: 1009,
+		StartHeight:    0,
+		ExpiryHeight:   9973,
+		FloorBps:       4447,
+		MaxSupply:      1_000_000,
+	}
+	// holders' balances (units), vault ugnot, commons ugnot, total paid in/out.
+	holders := []int64{0, 0, 0}
+	var vault, commons, paidIn, paidOut int64
+	sweep := func(h int64) {
+		supply := holders[0] + holders[1] + holders[2]
+		req, err := RequiredBacking(spec, supply, h)
+		urequire.NoError(t, err)
+		urequire.True(t, vault >= req, "vault must cover every holder")
+		commons += vault - req
+		vault = req
+	}
+	steps := 0
+	for h := int64(1); h < 12000; h += 97 {
+		i := int(h/97) % 3
+		switch (h / 97) % 4 {
+		case 0, 1: // mint 1..37 units to holder i at today's price
+			u := (h % 37) + 1
+			cost, err := MintCost(spec, u, h)
+			if err != nil { // after expiry, minting is closed
+				break
+			}
+			vault += cost
+			paidIn += cost
+			holders[i] += u
+		case 2, 3: // holder i redeems half of their notes
+			u := holders[i] / 2
+			if u == 0 {
+				break
+			}
+			q, err := Quote(spec, u, h)
+			urequire.NoError(t, err)
+			urequire.True(t, vault >= q.HolderPayout)
+			vault -= q.HolderPayout
+			paidOut += q.HolderPayout
+			holders[i] -= u
+		}
+		sweep(h)
+		steps++
+	}
+	// Everyone redeems everything at the floor, long after expiry.
+	for i := range holders {
+		if holders[i] == 0 {
+			continue
+		}
+		q, err := Quote(spec, holders[i], 50000)
+		urequire.NoError(t, err)
+		urequire.True(t, vault >= q.HolderPayout)
+		vault -= q.HolderPayout
+		paidOut += q.HolderPayout
+		holders[i] = 0
+	}
+	sweep(50000)
+	uassert.Equal(t, int64(0), vault)
+	// Every ugnot paid in went to a holder or to the commons.
+	uassert.Equal(t, paidIn, paidOut+commons)
+	uassert.True(t, commons > 0)
+	uassert.True(t, steps > 100)
 }
 
 func TestSVGRenderingSizeAndXMLEscaping(t *testing.T) {

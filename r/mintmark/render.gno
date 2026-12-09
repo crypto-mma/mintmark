@@ -126,7 +126,8 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 
 	var out strings.Builder
 	out.WriteString("# MintMark\n\n")
-	out.WriteString("Native realm-issued banknotes (`BankerTypeRealmIssue`) backed 100% by isolated sub-realm vaults (`cur.Sub`) with 1-Tx approval-free merchant settlement (`BankerTypeOriginSend`).\n\n")
+	out.WriteString("Community money for a tavern, a DAO or a hackathon: stipends that expire, money that loses value if you sit on it, and vouchers a sponsor pays half of. Each note is a real coin in the chain's bank (it shows up in `bank/balances` and moves with a plain send), every note is backed by ugnot locked in that series' own vault, and a shop takes notes in one transaction with no approve step.\n\n")
+	out.WriteString("Built on four gno.land features: realm-issued coins (`BankerTypeRealmIssue`), one sub-account vault per series (`cur.Sub`), the per-transaction `BankerTypeOriginSend` banker, and reserve checks with `NewReadonlyBanker`.\n\n")
 
 	out.WriteString(ufmt.Sprintf(
 		`<gno-button href="%s" label="Open Tavern Kiosk (1-Tx Pay)" variant="success" /> <gno-button href="%s" label="Live JSON (:api/state)" variant="outline" />`,
@@ -174,11 +175,11 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 						actionRow += ufmt.Sprintf(` <gno-button href="%s" label="Co-Fund Mint %s %s (%s ugnot)" variant="success" />`, mintHref, banknote.FormatInt(preset), sym, banknote.FormatInt(unitUser))
 					}
 				} else {
-					cost := s.Spec.BackingPerUnit * preset
-					mintHref := txlink.NewLink("Mint").AddArgs("symbol", sym, "recipient", "").SetSend(ufmt.Sprintf("%dugnot", cost)).URL()
+					cost := mintCostNow(s, preset, now)
+					mintHref := txlink.NewLink("Mint").AddArgs("symbol", sym, "recipient", "", "units", strconv.FormatInt(preset, 10)).SetSend(ufmt.Sprintf("%dugnot", cost)).URL()
 					actionRow += ufmt.Sprintf(` <gno-button href="%s" label="Mint %s %s (%s ugnot)" variant="success" />`, mintHref, banknote.FormatInt(preset), sym, banknote.FormatInt(cost))
 				}
-			} else if s.Spec.IsExpired(now) && !s.Reclaimed {
+			} else if s.Spec.IsClosed(now) && !s.Reclaimed {
 				reclaimHref := txlink.NewLink("ReclaimExpired").AddArgs("symbol", sym).URL()
 				actionRow += ufmt.Sprintf(` <gno-button href="%s" label="Reclaim Expired Vault" variant="warning" />`, reclaimHref)
 			}
@@ -210,7 +211,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	}
 
 	out.WriteString("## Create a New Banknote Series\n\n")
-	out.WriteString("**Mode values**: `1` = Expiring Grant (`expiryBlocks > 0`, `floorBps = 0`, `matchBps = 0`), `2` = Gesell Demurrage (`expiryBlocks > 0`, `floorBps` in `0..9999`), `3` = Co-Funded Merchant (`matchBps` in `1..9000`, `merchantOnly = true`; top up sponsor pool after creation via `TopUpMatchPool`).\n\n")
+	out.WriteString("**Mode values**: `1` = Expiring Grant (`expiryBlocks > 0`, `floorBps = 0`, `matchBps = 0`), `2` = Demurrage (`expiryBlocks > 0`, `floorBps` in `0..9999`, commons address required), `3` = Co-Funded Merchant (`matchBps` in `1..9000`, `merchantOnly = true`; top up sponsor pool after creation via `TopUpMatchPool`).\n\n")
 	out.WriteString("<gno-form exec=\"CreateSeries\">\n")
 	out.WriteString("<gno-input name=\"symbol\" placeholder=\"3-16 lowercase letters/digits (e.g. mead)\" required=\"true\" />\n")
 	out.WriteString("<gno-input name=\"title\" placeholder=\"Display title (e.g. Tavern Mead Stipend)\" required=\"true\" />\n")
@@ -223,7 +224,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	out.WriteString("<gno-input name=\"matchBps\" type=\"number\" placeholder=\"sponsor match bps (e.g. 5000 for mode 3, else 0)\" value=\"0\" />\n")
 	out.WriteString("<gno-input name=\"maxSupply\" type=\"number\" placeholder=\"max supply (e.g. 100000)\" value=\"100000\" required=\"true\" />\n")
 	out.WriteString("<gno-input name=\"merchantOnly\" placeholder=\"true or false\" value=\"false\" />\n")
-	out.WriteString("<gno-input name=\"commonsAddr\" placeholder=\"commons g1... address (blank = issuer)\" value=\"\" />\n")
+	out.WriteString("<gno-input name=\"commonsAddr\" placeholder=\"commons g1... address (blank = issuer; required for mode 2)\" value=\"\" />\n")
 	out.WriteString("</gno-form>\n")
 
 	res.Write(out.String())
@@ -243,7 +244,7 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 	now := runtime.ChainHeight()
 	vault := ro.GetCoin(s.SubAddr, nativeDenom)
 	supply := ro.TotalCoin(denom)
-	liability := supply * s.Spec.BackingPerUnit
+	liability, _ := banknote.RequiredBacking(s.Spec, supply, now)
 	required := liability + s.MatchPool
 
 	sampleUnits := minInt64(100, s.Spec.MaxSupply)
@@ -276,12 +277,12 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 	out.WriteString(ufmt.Sprintf("| Isolated Sub-Realm Vault (`cur.Sub`) | `%s` |\n", s.SubAddr.String()))
 	out.WriteString(ufmt.Sprintf("| Actual Bank Vault (`ro.GetCoin`) | **%s ugnot** |\n", banknote.FormatInt(vault)))
 	out.WriteString(ufmt.Sprintf("| Circulating Supply (`ro.TotalCoin`) | **%s %s** (cap %s) |\n", banknote.FormatInt(supply), sym, banknote.FormatInt(s.Spec.MaxSupply)))
-	out.WriteString(ufmt.Sprintf("| Backing Liability | %s ugnot (%s/unit) |\n", banknote.FormatInt(liability), banknote.FormatInt(s.Spec.BackingPerUnit)))
+	out.WriteString(ufmt.Sprintf("| Owed to Holders Now | %s ugnot (face %s/unit at the current rate, rounded up) |\n", banknote.FormatInt(liability), banknote.FormatInt(s.Spec.BackingPerUnit)))
 	if s.Spec.Mode == banknote.ModeCoFunded {
 		out.WriteString(ufmt.Sprintf("| Sponsor Match Pool | %s ugnot (%s match) |\n", banknote.FormatInt(s.MatchPool), banknote.FormatBps(s.Spec.MatchBps)))
 	}
 	out.WriteString(ufmt.Sprintf("| Reserve Status | **%s** |\n", solvency))
-	out.WriteString(ufmt.Sprintf("| Current Rate (block `#%s`) | **%s** (%s notes -> %s holder / %s commons) |\n",
+	out.WriteString(ufmt.Sprintf("| Current Rate (block `#%s`) | **%s** (%s notes pay %s now; %s of their face value has already gone to the commons) |\n",
 		banknote.FormatInt(now),
 		banknote.FormatBps(qSample.RateBps),
 		banknote.FormatInt(sampleUnits),
@@ -294,7 +295,8 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 	out.WriteString(ufmt.Sprintf("| Issuer | `%s` |\n\n", s.Issuer.String()))
 
 	if s.Spec.Mode == banknote.ModeDemurrage {
-		out.WriteString("## Gesell Demurrage Curve\n\n")
+		out.WriteString("## Demurrage Curve\n\n")
+		out.WriteString("A note loses value block by block until the floor, then keeps the floor forever. Whoever holds a note during a stretch of blocks carries that stretch's loss: new notes are sold at today's value, and the vault's surplus over what holders are owed goes to the commons every time someone mints, redeems or calls `SweepCommons`.\n\n")
 		out.WriteString(banknote.RenderDecayCurveSVG(s.Spec, now))
 		out.WriteString("\n\n")
 		out.WriteString(ufmt.Sprintf(
@@ -307,7 +309,7 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 	}
 
 	out.WriteString("## Interactive Actions\n\n")
-	isExpired := s.Spec.IsExpired(now)
+	isExpired := s.Spec.IsClosed(now)
 	presets := clampPresetUnits(s.Spec.MaxSupply, 1, 10, 100)
 	cliUnits := minInt64(10, s.Spec.MaxSupply)
 
@@ -318,7 +320,7 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 		))
 	} else if isExpired {
 		reclaimHref := txlink.NewLink("ReclaimExpired").AddArgs("symbol", sym).URL()
-		out.WriteString("This series has reached `ExpiryHeight`. Minting and redemptions are closed; the issuer can settle the expired sub-realm vault now.\n\n")
+		out.WriteString("This series has reached `ExpiryHeight`. Minting and redemptions are closed; the issuer can take back the unspent backing now. That is the point of an expiring stipend: unused money returns to whoever granted it.\n\n")
 		out.WriteString(ufmt.Sprintf(`<gno-button href="%s" label="Reclaim Expired Vault" variant="warning" />`, reclaimHref))
 		out.WriteString("\n\n")
 		out.WriteString("<gno-form exec=\"ReclaimExpired\">\n")
@@ -339,10 +341,12 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 		out.WriteString(strings.Join(btns, " ") + "\n\n")
 	} else {
 		var btns []string
-		for _, u := range presets {
-			cost := s.Spec.BackingPerUnit * u
-			mintHref := txlink.NewLink("Mint").AddArgs("symbol", sym, "recipient", "").SetSend(ufmt.Sprintf("%dugnot", cost)).URL()
-			btns = append(btns, ufmt.Sprintf(`<gno-button href="%s" label="Mint %s %s (%s ugnot)" variant="success" />`, mintHref, banknote.FormatInt(u), sym, banknote.FormatInt(cost)))
+		if !s.Spec.IsExpired(now) {
+			for _, u := range presets {
+				cost := mintCostNow(s, u, now)
+				mintHref := txlink.NewLink("Mint").AddArgs("symbol", sym, "recipient", "", "units", strconv.FormatInt(u, 10)).SetSend(ufmt.Sprintf("%dugnot", cost)).URL()
+				btns = append(btns, ufmt.Sprintf(`<gno-button href="%s" label="Mint %s %s (%s ugnot)" variant="success" />`, mintHref, banknote.FormatInt(u), sym, banknote.FormatInt(cost)))
+			}
 		}
 		if !s.Spec.MerchantOnly {
 			redeemUnits := minInt64(5, s.Spec.MaxSupply)
@@ -357,7 +361,7 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 	out.WriteString("## CLI 1-Tx Commands (`gnokey`)\n\n")
 	var cli strings.Builder
 	if isExpired && !s.Reclaimed {
-		cli.WriteString(ufmt.Sprintf("# Issuer: settle expired %s sub-realm vault (protects Commons demurrage share)\n", sym))
+		cli.WriteString(ufmt.Sprintf("# Issuer: take back the unspent backing of expired series %s\n", sym))
 		cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func ReclaimExpired -args %q -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <issuer-key>\n", pkgPath, sym, runtime.ChainID()))
 	} else if !s.Reclaimed {
 		if s.Spec.Mode == banknote.ModeCoFunded {
@@ -365,8 +369,10 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 			cli.WriteString(ufmt.Sprintf("# Co-fund mint %d %s (pay %d ugnot, sponsor matches the rest)\n", cliUnits, sym, userCost))
 			cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func CoFundMint -args %q -args \"\" -send %dugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <key>\n", pkgPath, sym, userCost, runtime.ChainID()))
 		} else {
-			cli.WriteString(ufmt.Sprintf("# Mint %d %s (100%% ugnot backed in isolated cur.Sub vault)\n", cliUnits, sym))
-			cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func Mint -args %q -args \"\" -send %dugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <key>\n\n", pkgPath, sym, s.Spec.BackingPerUnit*cliUnits, runtime.ChainID()))
+			if !s.Spec.IsExpired(now) {
+				cli.WriteString(ufmt.Sprintf("# Mint %d %s at today's price (any overpayment is refunded in the same transaction)\n", cliUnits, sym))
+				cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func Mint -args %q -args \"\" -args %d -send %dugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <key>\n\n", pkgPath, sym, cliUnits, mintCostNow(s, cliUnits, now), runtime.ChainID()))
+			}
 			if !s.Spec.MerchantOnly {
 				redeemUnits := minInt64(5, s.Spec.MaxSupply)
 				cli.WriteString(ufmt.Sprintf("# Direct 1-Tx redeem %d %s (no approve() needed)\n", redeemUnits, sym))
@@ -384,8 +390,8 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 	if s.Merchants.Size() == 0 {
 		out.WriteString("None registered yet.\n\n")
 	} else {
-		s.Merchants.Iterate("", "", func(k string, _ any) bool {
-			out.WriteString("- `" + sanitize.InlineText(k) + "`\n")
+		s.Merchants.Iterate("", "", func(k string, v any) bool {
+			out.WriteString("- realm `" + sanitize.InlineText(k) + "` pays out to `" + v.(address).String() + "`\n")
 			return false
 		})
 		out.WriteString("\n")
@@ -396,17 +402,29 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 		out.WriteString("<gno-form exec=\"AddMerchant\">\n")
 		out.WriteString(ufmt.Sprintf("<gno-input name=\"symbol\" value=\"%s\" readonly=\"true\" />\n", sym))
 		out.WriteString("<gno-input name=\"merchantAddr\" placeholder=\"merchant realm g1... address\" required=\"true\" />\n")
+		out.WriteString("<gno-input name=\"payoutAddr\" placeholder=\"where this merchant's sales are paid (g1...)\" required=\"true\" />\n")
 		out.WriteString("</gno-form>\n")
 	}
 
 	res.Write(out.String())
 }
 
+// mintCostNow is the Mint price shown in links and commands. For demurrage
+// series the price only falls as blocks pass, so a link rendered now never
+// under-pays; Mint refunds the difference.
+func mintCostNow(s *Series, units, now int64) int64 {
+	cost, err := banknote.MintCost(s.Spec, units, now)
+	if err != nil {
+		return s.Spec.BackingPerUnit * units
+	}
+	return cost
+}
+
 func settlementRuleText(merchantOnly bool) string {
 	if merchantOnly {
-		return "Merchant-Only (`RedeemWithBanker` via allowlisted realm; direct EOA `Redeem` blocked)"
+		return "Merchant-only: holders spend notes at an allowlisted shop realm; direct `Redeem` is blocked"
 	}
-	return "Open (EOA `Redeem` or Merchant `RedeemWithBanker`)"
+	return "Open: holders can `Redeem` directly or spend at an allowlisted shop realm"
 }
 
 func renderSimulator(res *mux.ResponseWriter, req *mux.Request) {
@@ -469,8 +487,8 @@ func renderSimulator(res *mux.ResponseWriter, req *mux.Request) {
 		out.WriteString(ufmt.Sprintf("| Gross Backing | %s ugnot |\n", banknote.FormatInt(q.GrossBacking)))
 		out.WriteString(ufmt.Sprintf("| Effective Rate | **%s** |\n", banknote.FormatBps(q.RateBps)))
 		out.WriteString(ufmt.Sprintf("| Holder Payout | **%s ugnot** |\n", banknote.FormatInt(q.HolderPayout)))
-		out.WriteString(ufmt.Sprintf("| Commons Vault Share | **%s ugnot** |\n", banknote.FormatInt(q.CommonsShare)))
-		out.WriteString(ufmt.Sprintf("| Zero-Dust Check (`Holder + Commons == Gross`) | `%t` |\n", q.Expired || (q.HolderPayout+q.CommonsShare == q.GrossBacking)))
+		out.WriteString(ufmt.Sprintf("| Already Decayed to Commons | **%s ugnot** |\n", banknote.FormatInt(q.CommonsShare)))
+		out.WriteString(ufmt.Sprintf("| Holder + Commons == Face Value | `%t` |\n", q.Expired || (q.HolderPayout+q.CommonsShare == q.GrossBacking)))
 	}
 
 	res.Write(out.String())
@@ -498,7 +516,7 @@ func renderAPIState(res *mux.ResponseWriter, req *mux.Request) {
 		denom := chain.CoinDenom(pkgPath, sym)
 		vault := ro.GetCoin(s.SubAddr, nativeDenom)
 		supply := ro.TotalCoin(denom)
-		liability := supply * s.Spec.BackingPerUnit
+		liability, _ := banknote.RequiredBacking(s.Spec, supply, now)
 		q1, _ := banknote.Quote(s.Spec, 1, now)
 
 		totalVault += vault
@@ -528,6 +546,7 @@ func renderAPIState(res *mux.ResponseWriter, req *mux.Request) {
 		sb.WriteString(`,"currentRateBps":` + strconv.FormatInt(q1.RateBps, 10))
 		sb.WriteString(`,"expired":` + strconv.FormatBool(q1.Expired))
 		sb.WriteString(`,"reclaimed":` + strconv.FormatBool(s.Reclaimed))
+		sb.WriteString(`,"closed":` + strconv.FormatBool(s.Spec.IsClosed(now)))
 		sb.WriteString(`,"totalMinted":` + strconv.FormatInt(s.TotalMinted, 10))
 		sb.WriteString(`,"totalRedeemed":` + strconv.FormatInt(s.TotalRedeemed, 10))
 		sb.WriteString(`,"totalKioskSettled":` + strconv.FormatInt(s.TotalKioskSettled, 10))

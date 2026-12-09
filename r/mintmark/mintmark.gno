@@ -59,6 +59,9 @@ func CreateSeries(
 
 	issuer := cur.Previous().Address()
 	if commonsAddr == "" {
+		if spec.Mode == banknote.ModeDemurrage {
+			panic("demurrage series need an explicit commons address")
+		}
 		commonsAddr = issuer
 	}
 	if !commonsAddr.IsValid() {
@@ -104,8 +107,10 @@ func CreateSeries(
 	return chain.CoinDenom(cur.PkgPath(), symbol)
 }
 
-// AddMerchant allowlists a merchant realm address for MerchantOnly settlement.
-func AddMerchant(cur realm, symbol string, merchantAddr address) {
+// AddMerchant allowlists a merchant realm for RedeemWithBanker settlement and
+// fixes where its sales are paid. The merchant realm cannot choose or change
+// the payout address; only the series issuer can.
+func AddMerchant(cur realm, symbol string, merchantAddr address, payoutAddr address) {
 	assertCurrent(cur)
 	assertNoOriginSend()
 	s := getSeries(symbol)
@@ -115,8 +120,11 @@ func AddMerchant(cur realm, symbol string, merchantAddr address) {
 	if !merchantAddr.IsValid() {
 		panic("invalid merchant address")
 	}
-	s.Merchants.Set(merchantAddr.String(), true)
-	chain.Emit(EventMerchantAdded, "symbol", symbol, "merchant", merchantAddr.String())
+	if !payoutAddr.IsValid() {
+		panic("invalid payout address")
+	}
+	s.Merchants.Set(merchantAddr.String(), payoutAddr)
+	chain.Emit(EventMerchantAdded, "symbol", symbol, "merchant", merchantAddr.String(), "payout", payoutAddr.String())
 }
 
 // RemoveMerchant revokes a merchant realm address from the series allowlist.
@@ -234,11 +242,15 @@ func MintWithBanker(cur realm, b banker.Banker, symbol string, units int64, reci
 		panic("max supply exceeded")
 	}
 
-	backing := units * s.Spec.BackingPerUnit
+	backing, err := banknote.MintCost(s.Spec, units, now)
+	if err != nil {
+		panic(err.Error())
+	}
 	callerRealm := cur.Previous().Address()
 	b.SendCoins(callerRealm, s.SubAddr, chain.NewCoins(chain.NewCoin(nativeDenom, backing)))
 	issueNotes(cur, recipient, symbol, units)
 	s.TotalMinted += units
+	sweepCommons(cur, s, now)
 
 	recordActivity("mint", symbol, recipient, units, backing, now)
 	chain.Emit(
@@ -312,10 +324,13 @@ func CoFundMintWithBanker(cur realm, b banker.Banker, symbol string, units int64
 	return units
 }
 
-// Mint accepts exact multiples of BackingPerUnit in ugnot for ModeExpiring and
-// ModeDemurrage series, locks the ugnot in cur.Sub("s/"+symbol), and issues
-// first-class native consensus banknotes to recipient.
-func Mint(cur realm, symbol string, recipient address) int64 {
+// Mint locks ugnot in the series' isolated cur.Sub("s/"+symbol) vault and
+// issues units of the native note to recipient (the caller if empty).
+//
+// The price is the notes' value right now (banknote.MintCost): face value for
+// expiring series, the decayed value for demurrage series. Attach at least
+// that much ugnot; any change is sent back in the same transaction.
+func Mint(cur realm, symbol string, recipient address, units int64) int64 {
 	assertDirectEOA(cur)
 	s := getSeries(symbol)
 	if s.Spec.Mode == banknote.ModeCoFunded {
@@ -323,6 +338,9 @@ func Mint(cur realm, symbol string, recipient address) int64 {
 	}
 	if s.Reclaimed {
 		panic("series has already been reclaimed")
+	}
+	if units <= 0 {
+		panic("units must be positive")
 	}
 	now := runtime.ChainHeight()
 	if s.Spec.IsExpired(now) {
@@ -337,11 +355,14 @@ func Mint(cur realm, symbol string, recipient address) int64 {
 		panic("invalid recipient address")
 	}
 
-	sent := assertOriginUgnot(false)
-	if sent%s.Spec.BackingPerUnit != 0 {
-		panic("ugnot sent must be an exact multiple of backing per unit")
+	cost, err := banknote.MintCost(s.Spec, units, now)
+	if err != nil {
+		panic(err.Error())
 	}
-	units := sent / s.Spec.BackingPerUnit
+	sent := assertOriginUgnot(false)
+	if sent < cost {
+		panic("not enough ugnot attached: need " + strconv.FormatInt(cost, 10))
+	}
 
 	ro := banker.NewReadonlyBanker()
 	denom := chain.CoinDenom(cur.PkgPath(), symbol)
@@ -350,17 +371,22 @@ func Mint(cur realm, symbol string, recipient address) int64 {
 		panic("max supply exceeded")
 	}
 
-	moveOriginUgnotToSub(cur, s.SubAddr, sent)
+	moveOriginUgnotToSub(cur, s.SubAddr, cost)
+	if change := sent - cost; change > 0 {
+		refundOriginUgnot(cur, caller, change)
+	}
 	issueNotes(cur, recipient, symbol, units)
 	s.TotalMinted += units
+	sweepCommons(cur, s, now)
 
-	recordActivity("mint", symbol, recipient, units, sent, now)
+	recordActivity("mint", symbol, recipient, units, cost, now)
 	chain.Emit(
 		EventNotesMinted,
 		"symbol", symbol,
 		"recipient", recipient.String(),
 		"units", strconv.FormatInt(units, 10),
-		"backing", strconv.FormatInt(sent, 10),
+		"backing", strconv.FormatInt(cost, 10),
+		"refund", strconv.FormatInt(sent-cost, 10),
 	)
 	return units
 }
@@ -451,11 +477,8 @@ func Redeem(cur realm, symbol string) int64 {
 
 	caller := cur.Previous().Address()
 	payFromSub(cur, symbol, caller, q.HolderPayout)
-	if q.CommonsShare > 0 {
-		payFromSub(cur, symbol, s.CommonsAddr, q.CommonsShare)
-		s.TotalCommonsPaid += q.CommonsShare
-	}
 	s.TotalRedeemed += units
+	commons := sweepCommons(cur, s, now)
 
 	recordActivity("redeem", symbol, caller, units, q.HolderPayout, now)
 	chain.Emit(
@@ -464,17 +487,21 @@ func Redeem(cur realm, symbol string) int64 {
 		"holder", caller.String(),
 		"units", strconv.FormatInt(units, 10),
 		"payout", strconv.FormatInt(q.HolderPayout, 10),
-		"commons", strconv.FormatInt(q.CommonsShare, 10),
+		"commons", strconv.FormatInt(commons, 10),
 		"rate_bps", strconv.FormatInt(q.RateBps, 10),
 	)
 	return q.HolderPayout
 }
 
-// RedeemWithBanker executes 1-Tx approval-free cross-realm merchant settlement.
-// A merchant realm receives native banknotes from a customer via -send, creates
-// a non-persistable BankerTypeOriginSend banker, and passes it here so MintMark
-// pulls and burns those exact notes and settles ugnot straight to payoutTo.
-func RedeemWithBanker(cur realm, ob banker.Banker, symbol string, units int64, payoutTo address) int64 {
+// RedeemWithBanker settles notes a merchant realm received from a customer in
+// the same transaction. The merchant realm creates a non-persistable
+// BankerTypeOriginSend banker and passes it here; MintMark pulls exactly units
+// notes from the merchant realm, burns them, and pays their current value to
+// the payout address the issuer bound to that merchant in AddMerchant.
+//
+// Every series requires the calling realm to be allowlisted, so a merchant
+// realm can never redirect payouts to itself or anyone else.
+func RedeemWithBanker(cur realm, ob banker.Banker, symbol string, units int64) int64 {
 	assertCurrent(cur)
 	if !banker.IsCanonical(ob) {
 		panic("non-canonical banker")
@@ -485,9 +512,6 @@ func RedeemWithBanker(cur realm, ob banker.Banker, symbol string, units int64, p
 	if units <= 0 {
 		panic("units must be positive")
 	}
-	if !payoutTo.IsValid() {
-		panic("invalid payout address")
-	}
 
 	s := getSeries(symbol)
 	if s.Reclaimed {
@@ -495,9 +519,11 @@ func RedeemWithBanker(cur realm, ob banker.Banker, symbol string, units int64, p
 	}
 
 	callerRealm := cur.Previous().Address()
-	if s.Spec.MerchantOnly && !s.Merchants.Has(callerRealm.String()) {
+	pv := s.Merchants.Get(callerRealm.String())
+	if pv == nil {
 		panic("caller realm is not an allowlisted merchant")
 	}
+	payoutTo := pv.(address)
 
 	now := runtime.ChainHeight()
 	q, err := banknote.Quote(s.Spec, units, now)
@@ -513,12 +539,9 @@ func RedeemWithBanker(cur realm, ob banker.Banker, symbol string, units int64, p
 	burnHeldNotes(cur, symbol, units)
 
 	payFromSub(cur, symbol, payoutTo, q.HolderPayout)
-	if q.CommonsShare > 0 {
-		payFromSub(cur, symbol, s.CommonsAddr, q.CommonsShare)
-		s.TotalCommonsPaid += q.CommonsShare
-	}
 	s.TotalRedeemed += units
 	s.TotalKioskSettled += q.HolderPayout
+	commons := sweepCommons(cur, s, now)
 
 	recordActivity("settle", symbol, payoutTo, units, q.HolderPayout, now)
 	chain.Emit(
@@ -528,9 +551,27 @@ func RedeemWithBanker(cur realm, ob banker.Banker, symbol string, units int64, p
 		"payout_to", payoutTo.String(),
 		"units", strconv.FormatInt(units, 10),
 		"payout", strconv.FormatInt(q.HolderPayout, 10),
-		"commons", strconv.FormatInt(q.CommonsShare, 10),
+		"commons", strconv.FormatInt(commons, 10),
 	)
 	return q.HolderPayout
+}
+
+// SweepCommons moves decay that has accrued since the last touch from a
+// demurrage vault to the series commons address. Anyone may call it; it takes
+// no coins and cannot pay anyone but the commons. Mint and redeem call it too.
+func SweepCommons(cur realm, symbol string) int64 {
+	assertCurrent(cur)
+	assertNoOriginSend()
+	s := getSeries(symbol)
+	if s.Spec.Mode != banknote.ModeDemurrage {
+		panic("only demurrage series accrue commons")
+	}
+	now := runtime.ChainHeight()
+	paid := sweepCommons(cur, s, now)
+	if paid > 0 {
+		recordActivity("sweep", symbol, s.CommonsAddr, 0, paid, now)
+	}
+	return paid
 }
 
 // ReclaimExpired settles a series vault once height >= ExpiryHeight.
@@ -546,6 +587,9 @@ func ReclaimExpired(cur realm, symbol string) int64 {
 	}
 	if s.Spec.ExpiryHeight == 0 {
 		panic("series has no expiry height")
+	}
+	if s.Spec.Mode == banknote.ModeDemurrage {
+		panic("demurrage series never close; holders can always redeem the floor")
 	}
 	now := runtime.ChainHeight()
 	if !s.Spec.IsExpired(now) {
@@ -598,6 +642,27 @@ func Quote(symbol string, units int64) (holderOut, commonsOut, rateBps int64, ex
 		panic(err.Error())
 	}
 	return q.HolderPayout, q.CommonsShare, q.RateBps, q.Expired
+}
+
+// MintCost returns the ugnot needed right now to Mint units of symbol.
+func MintCost(symbol string, units int64) int64 {
+	s := getSeries(symbol)
+	cost, err := banknote.MintCost(s.Spec, units, runtime.ChainHeight())
+	if err != nil {
+		panic(err.Error())
+	}
+	return cost
+}
+
+// MerchantPayout returns the payout address bound to merchantRealm for symbol,
+// or an empty address if the realm is not allowlisted.
+func MerchantPayout(symbol string, merchantRealm address) address {
+	s := getSeries(symbol)
+	v := s.Merchants.Get(merchantRealm.String())
+	if v == nil {
+		return ""
+	}
+	return v.(address)
 }
 
 // SeriesDenom returns the fully-qualified native consensus denom for symbol.

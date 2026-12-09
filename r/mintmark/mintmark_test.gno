@@ -39,6 +39,14 @@ func issueEnvelope(coins chain.Coins) {
 	testing.SetOriginSpend(nil)
 }
 
+// holderSends models a holder attaching notes to a call: the notes leave the
+// holder and arrive at the realm, so TotalCoin stays equal to real supply.
+// (issueEnvelope alone creates the notes at the realm, which double counts.)
+func holderSends(holder address, denom string, units int64) {
+	testing.IssueCoins(holder, chain.Coins{chain.Coin{Denom: denom, Amount: -units}})
+	issueEnvelope(chain.NewCoins(chain.NewCoin(denom, units)))
+}
+
 func TestExpiringSeriesLifecycle(cur realm, t *testing.T) {
 	resetForTest(1000)
 
@@ -50,7 +58,7 @@ func TestExpiringSeriesLifecycle(cur realm, t *testing.T) {
 	// Alice mints 10 notes (10,000 ugnot).
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 10000)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
-	units := Mint(cross(cur), "expone", aliceAddr)
+	units := Mint(cross(cur), "expone", aliceAddr, 10)
 	uassert.Equal(t, int64(10), units)
 
 	ro := banker.NewReadonlyBanker()
@@ -94,63 +102,99 @@ func TestDemurrageSeriesLifecycleAndCommonsFlow(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(issuerAddr))
 	denom := CreateSeries(cross(cur), "demone", "Tavern Freigeld", uint8(banknote.ModeDemurrage), 1000, 1000, 6000, 0, 500, false, commonsAddr)
 
-	// Mint 20 notes (20,000 ugnot).
+	// Mint 20 notes at the start of the window (20,000 ugnot).
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 20000)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
-	Mint(cross(cur), "demone", aliceAddr)
+	Mint(cross(cur), "demone", aliceAddr, 20)
 
 	ro := banker.NewReadonlyBanker()
 	subAddr := SeriesSubAddr("demone")
 	uassert.Equal(t, int64(20000), ro.GetCoin(subAddr, "ugnot"))
 
-	// Move halfway to expiry (height 2500 -> rate 8000 bps: 80% holder, 20% commons).
+	// Halfway to expiry (height 2500) a note is worth 80%. Alice redeems 10.
 	testing.SetHeight(2500)
 	beforeAlice := ro.GetCoin(aliceAddr, "ugnot")
 	beforeCommons := ro.GetCoin(commonsAddr, "ugnot")
 
-	issueEnvelope(chain.NewCoins(chain.NewCoin(denom, 10)))
+	holderSends(aliceAddr, denom, 10)
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
 	payout := Redeem(cross(cur), "demone")
 	uassert.Equal(t, int64(8000), payout)
 	uassert.Equal(t, beforeAlice+8000, ro.GetCoin(aliceAddr, "ugnot"))
-	uassert.Equal(t, beforeCommons+2000, ro.GetCoin(commonsAddr, "ugnot"))
-	uassert.Equal(t, int64(10000), ro.GetCoin(subAddr, "ugnot"))
+	// The commons receives the decay of all 20 notes so far (20 x 200), not
+	// only of the 10 redeemed: decay accrues on every note while it is held.
+	uassert.Equal(t, beforeCommons+4000, ro.GetCoin(commonsAddr, "ugnot"))
+	// The vault holds exactly what the 10 remaining notes are worth.
+	uassert.Equal(t, int64(8000), ro.GetCoin(subAddr, "ugnot"))
 
-	// Move to expiry (3000) and reclaim cleanly.
+	// At expiry the series does not close: reclaim is refused...
 	testing.SetHeight(3000)
 	testing.SetOriginSend(nil)
 	testing.SetOriginSpend(nil)
 	testing.SetRealm(testing.NewUserRealm(issuerAddr))
-	ReclaimExpired(cross(cur), "demone")
+	uassert.AbortsWithMessage(t, cur, "demurrage series never close; holders can always redeem the floor", func() {
+		ReclaimExpired(cross(cur), "demone")
+	})
+
+	// ...and long after expiry Alice still gets the 60% floor.
+	testing.SetHeight(9000)
+	holderSends(aliceAddr, denom, 10)
+	testing.SetRealm(testing.NewUserRealm(aliceAddr))
+	uassert.Equal(t, int64(6000), Redeem(cross(cur), "demone"))
+	uassert.Equal(t, beforeCommons+6000, ro.GetCoin(commonsAddr, "ugnot"))
 	uassert.Equal(t, int64(0), ro.GetCoin(subAddr, "ugnot"))
+	uassert.Equal(t, int64(0), ro.TotalCoin(denom))
 }
 
-func TestDemurrageUnredeemedReclaimProtectsCommonsShare(cur realm, t *testing.T) {
+func TestDemurrageLateMinterPaysCurrentValueAndGetsChange(cur realm, t *testing.T) {
 	resetForTest(3000)
 
 	testing.SetRealm(testing.NewUserRealm(issuerAddr))
-	CreateSeries(cross(cur), "demtwo", "Commons Protected", uint8(banknote.ModeDemurrage), 1000, 1000, 6000, 0, 500, false, commonsAddr)
+	CreateSeries(cross(cur), "demtwo", "Late Mint", uint8(banknote.ModeDemurrage), 1000, 1000, 6000, 0, 500, false, commonsAddr)
 
-	// Mint 10 notes (10,000 ugnot), nobody redeems before expiry.
-	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 10000)))
-	testing.SetRealm(testing.NewUserRealm(aliceAddr))
-	Mint(cross(cur), "demtwo", aliceAddr)
+	// Halfway through the window a note costs 800, not 1000.
+	testing.SetHeight(3500)
+	uassert.Equal(t, int64(8000), MintCost("demtwo", 10))
 
 	ro := banker.NewReadonlyBanker()
-	beforeCommons := ro.GetCoin(commonsAddr, "ugnot")
-	beforeIssuer := ro.GetCoin(issuerAddr, "ugnot")
+	beforeBob := ro.GetCoin(bobAddr, "ugnot")
+	// Bob attaches 10,000 ugnot for 10 notes and gets 2,000 back.
+	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 10000)))
+	testing.SetRealm(testing.NewUserRealm(bobAddr))
+	Mint(cross(cur), "demtwo", bobAddr, 10)
+	uassert.Equal(t, beforeBob+2000, ro.GetCoin(bobAddr, "ugnot"))
+	uassert.Equal(t, int64(8000), ro.GetCoin(SeriesSubAddr("demtwo"), "ugnot"))
 
-	testing.SetHeight(4000)
+	// Redeeming right away returns what he paid: no hidden loss for minting late.
+	q, _, _, _ := Quote("demtwo", 10)
+	uassert.Equal(t, int64(8000), q)
+
+	// Paying less than today's price is refused.
+	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 799)))
+	testing.SetRealm(testing.NewUserRealm(bobAddr))
+	uassert.AbortsWithMessage(t, cur, "not enough ugnot attached: need 800", func() {
+		Mint(cross(cur), "demtwo", bobAddr, 1)
+	})
+
+	// 250 blocks later (rate 70%) anyone can sweep the accrued decay.
+	testing.SetHeight(3750)
+	beforeCommons := ro.GetCoin(commonsAddr, "ugnot")
 	testing.SetOriginSend(nil)
 	testing.SetOriginSpend(nil)
-	testing.SetRealm(testing.NewUserRealm(issuerAddr))
-	issuerOut := ReclaimExpired(cross(cur), "demtwo")
+	testing.SetRealm(testing.NewUserRealm(aliceAddr))
+	uassert.Equal(t, int64(1000), SweepCommons(cross(cur), "demtwo"))
+	uassert.Equal(t, beforeCommons+1000, ro.GetCoin(commonsAddr, "ugnot"))
+	uassert.Equal(t, int64(7000), ro.GetCoin(SeriesSubAddr("demtwo"), "ugnot"))
+	// A second sweep in the same block finds nothing.
+	uassert.Equal(t, int64(0), SweepCommons(cross(cur), "demtwo"))
+}
 
-	// 60% floor -> 6,000 to issuer, 40% decay -> 4,000 to commonsAddr.
-	uassert.Equal(t, int64(6000), issuerOut)
-	uassert.Equal(t, beforeIssuer+6000, ro.GetCoin(issuerAddr, "ugnot"))
-	uassert.Equal(t, beforeCommons+4000, ro.GetCoin(commonsAddr, "ugnot"))
-	uassert.Equal(t, int64(0), ro.GetCoin(SeriesSubAddr("demtwo"), "ugnot"))
+func TestDemurrageRequiresExplicitCommons(cur realm, t *testing.T) {
+	resetForTest(3000)
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	uassert.AbortsWithMessage(t, cur, "demurrage series need an explicit commons address", func() {
+		CreateSeries(cross(cur), "nocomm", "No Commons", uint8(banknote.ModeDemurrage), 1000, 1000, 6000, 0, 500, false, "")
+	})
 }
 
 func TestCoFundedSeriesLifecycleAndPoolExhaustion(cur realm, t *testing.T) {
@@ -201,11 +245,11 @@ func TestSubRealmVaultIsolationAcrossSeries(cur realm, t *testing.T) {
 
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 7000)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
-	Mint(cross(cur), "isoa", aliceAddr)
+	Mint(cross(cur), "isoa", aliceAddr, 7)
 
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 9000)))
 	testing.SetRealm(testing.NewUserRealm(bobAddr))
-	Mint(cross(cur), "isob", bobAddr)
+	Mint(cross(cur), "isob", bobAddr, 9)
 
 	ro := banker.NewReadonlyBanker()
 	uassert.Equal(t, int64(7000), ro.GetCoin(subA, "ugnot"))
@@ -231,13 +275,13 @@ func TestMintDefaultRecipientAndCustomRecipient(cur realm, t *testing.T) {
 	// Blank recipient defaults to caller (alice).
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 1500)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
-	u1 := Mint(cross(cur), "rcpt", "")
+	u1 := Mint(cross(cur), "rcpt", "", 3)
 	uassert.Equal(t, int64(3), u1)
 
 	// Explicit recipient sends notes to bob.
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 1000)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
-	u2 := Mint(cross(cur), "rcpt", bobAddr)
+	u2 := Mint(cross(cur), "rcpt", bobAddr, 2)
 	uassert.Equal(t, int64(2), u2)
 
 	ro := banker.NewReadonlyBanker()
@@ -253,12 +297,12 @@ func TestMaxSupplyCapEnforcement(cur realm, t *testing.T) {
 
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 5000)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
-	Mint(cross(cur), "capone", aliceAddr)
+	Mint(cross(cur), "capone", aliceAddr, 5)
 
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 1000)))
 	testing.SetRealm(testing.NewUserRealm(bobAddr))
 	uassert.AbortsWithMessage(t, cur, "max supply exceeded", func() {
-		Mint(cross(cur), "capone", bobAddr)
+		Mint(cross(cur), "capone", bobAddr, 1)
 	})
 }
 
@@ -271,7 +315,7 @@ func TestMerchantAllowlistAddRemove(cur realm, t *testing.T) {
 	kioskAddr := testutils.TestAddress("kiosk_realm")
 	uassert.False(t, IsMerchant("mchk", kioskAddr))
 
-	AddMerchant(cross(cur), "mchk", kioskAddr)
+	AddMerchant(cross(cur), "mchk", kioskAddr, merchAddr)
 	uassert.True(t, IsMerchant("mchk", kioskAddr))
 
 	RemoveMerchant(cross(cur), "mchk", kioskAddr)
@@ -313,12 +357,12 @@ func TestRenderHomeDetailSimAndAPIState(cur realm, t *testing.T) {
 
 	detail := Render("s/rndr")
 	uassert.True(t, strings.Contains(detail, "Consensus Proof of Reserves"))
-	uassert.True(t, strings.Contains(detail, "Gesell Demurrage Curve"))
+	uassert.True(t, strings.Contains(detail, "Demurrage Curve"))
 	uassert.True(t, strings.Contains(detail, "gnokey maketx call"))
 
 	sim := Render("sim/rndr/50/2500")
 	uassert.True(t, strings.Contains(sim, "Zero-Gas Simulator"))
-	uassert.True(t, strings.Contains(sim, "Zero-Dust Check"))
+	uassert.True(t, strings.Contains(sim, "Holder + Commons == Face Value"))
 
 	api := Render("api/state")
 	uassert.True(t, strings.HasPrefix(api, `{"chainId":`))
@@ -349,7 +393,7 @@ func TestRenderUnknownSeriesAndInvalidSimParams(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(simMissing, "Series Not Found"))
 
 	testing.SetRealm(testing.NewUserRealm(issuerAddr))
-	CreateSeries(cross(cur), "simf", "Sim Fallback", uint8(banknote.ModeDemurrage), 1000, 500, 6000, 0, 100, false, "")
+	CreateSeries(cross(cur), "simf", "Sim Fallback", uint8(banknote.ModeDemurrage), 1000, 500, 6000, 0, 100, false, commonsAddr)
 	simBad := Render("sim/simf/notanumber/-99")
 	uassert.True(t, strings.Contains(simBad, "Zero-Gas Simulator"))
 }
@@ -362,7 +406,7 @@ func TestReclaimExpiredRejectsBeforeExpiryAndDoubleReclaim(cur realm, t *testing
 
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 2000)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
-	Mint(cross(cur), "recl", aliceAddr)
+	Mint(cross(cur), "recl", aliceAddr, 2)
 
 	// Before expiry (12199): must abort.
 	testing.SetHeight(12199)

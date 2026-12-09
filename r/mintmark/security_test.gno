@@ -53,7 +53,7 @@ func TestSecurityUnallowlistedRealmBlockedFromRedeemWithBanker(cur realm, t *tes
 	testing.SetRealm(rogueRealm)
 	ro := banker.NewReadonlyBanker()
 	uassert.AbortsWithMessage(t, cur, "caller realm is not an allowlisted merchant", func() {
-		RedeemWithBanker(cross(cur), ro, "secu", 5, merchAddr)
+		RedeemWithBanker(cross(cur), ro, "secu", 5)
 	})
 }
 
@@ -66,7 +66,7 @@ func TestSecurityDirectEOABlockedFromRedeemWithBanker(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
 	ro := banker.NewReadonlyBanker()
 	uassert.AbortsWithMessage(t, cur, "RedeemWithBanker must be called by a realm", func() {
-		RedeemWithBanker(cross(cur), ro, "sece", 5, merchAddr)
+		RedeemWithBanker(cross(cur), ro, "sece", 5)
 	})
 }
 
@@ -79,7 +79,7 @@ func TestSecurityFakeNonCanonicalBankerRejected(cur realm, t *testing.T) {
 	rogueRealm := testing.NewCodeRealm("gno.land/r/attacker/fake_banker")
 	testing.SetRealm(rogueRealm)
 	uassert.AbortsWithMessage(t, cur, "non-canonical banker", func() {
-		RedeemWithBanker(cross(cur), fakeBanker{}, "secf", 5, merchAddr)
+		RedeemWithBanker(cross(cur), fakeBanker{}, "secf", 5)
 	})
 }
 
@@ -91,27 +91,42 @@ func TestSecurityOriginSendReadonlyBankerCannotMoveCoins(cur realm, t *testing.T
 
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 5000)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
-	Mint(cross(cur), "secr", aliceAddr)
+	Mint(cross(cur), "secr", aliceAddr, 5)
 
-	// Passing a canonical ReadonlyBanker fails before any burn or ugnot payout occurs.
+	// Even an allowlisted realm cannot settle with a ReadonlyBanker: the pull
+	// fails before any burn or ugnot payout occurs.
 	kioskRealm := testing.NewCodeRealm("gno.land/r/test/readonly_caller")
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	AddMerchant(cross(cur), "secr", kioskRealm.Address(), merchAddr)
 	testing.SetRealm(kioskRealm)
 	ro := banker.NewReadonlyBanker()
 	uassert.AbortsWithMessage(t, cur, "BankerTypeReadonly cannot send coins", func() {
-		RedeemWithBanker(cross(cur), ro, "secr", 5, merchAddr)
+		RedeemWithBanker(cross(cur), ro, "secr", 5)
 	})
 }
 
-func TestSecurityNonMultipleUgnotDepositRejected(cur realm, t *testing.T) {
+func TestSecurityOverpaymentRefundedAndUnderpaymentRejected(cur realm, t *testing.T) {
 	resetForTest(25000)
 
 	testing.SetRealm(testing.NewUserRealm(issuerAddr))
 	CreateSeries(cross(cur), "secd", "No Dust", uint8(banknote.ModeExpiring), 1000, 500, 0, 0, 100, false, "")
 
+	// 1,500 ugnot for 1 note: 1,000 is locked, 500 comes straight back.
+	ro := banker.NewReadonlyBanker()
+	before := ro.GetCoin(aliceAddr, "ugnot")
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 1500)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
-	uassert.AbortsWithMessage(t, cur, "ugnot sent must be an exact multiple of backing per unit", func() {
-		Mint(cross(cur), "secd", aliceAddr)
+	Mint(cross(cur), "secd", aliceAddr, 1)
+	uassert.Equal(t, before+500, ro.GetCoin(aliceAddr, "ugnot"))
+	uassert.Equal(t, int64(1000), ro.GetCoin(SeriesSubAddr("secd"), "ugnot"))
+	uassert.Equal(t, int64(0), ro.GetCoin(chain.PackageAddress(testPkgPath), "ugnot"))
+
+	// 1,999 ugnot for 2 notes is refused outright.
+	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 1999)))
+	testing.SetRealm(testing.NewUserRealm(aliceAddr))
+	uassert.AbortsWithMessage(t, cur, "not enough ugnot attached: need 2000", func() {
+		Mint(cross(cur), "secd", aliceAddr, 2)
 	})
 }
 
@@ -125,7 +140,7 @@ func TestSecurityWrongDenomAndMultiCoinSendRejected(cur realm, t *testing.T) {
 	issueEnvelope(chain.NewCoins(chain.NewCoin("fakecoin", 1000)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
 	uassert.AbortsWithMessage(t, cur, "only ugnot may be attached to this call", func() {
-		Mint(cross(cur), "secw", aliceAddr)
+		Mint(cross(cur), "secw", aliceAddr, 1)
 	})
 
 	// Sending ugnot instead of series banknote to Redeem must abort.
@@ -139,7 +154,7 @@ func TestSecurityWrongDenomAndMultiCoinSendRejected(cur realm, t *testing.T) {
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 1000), chain.NewCoin("fakecoin", 1)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
 	uassert.AbortsWithMessage(t, cur, "only ugnot may be attached to this call", func() {
-		Mint(cross(cur), "secw", aliceAddr)
+		Mint(cross(cur), "secw", aliceAddr, 1)
 	})
 }
 
@@ -151,7 +166,7 @@ func TestSecurityDonationAttackPreservesSolvencyAndReclaim(cur realm, t *testing
 
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 10000)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
-	Mint(cross(cur), "secdon", aliceAddr)
+	Mint(cross(cur), "secdon", aliceAddr, 10)
 
 	// Attacker directly donates 777 ugnot to sub-realm vault outside Mint().
 	subAddr := SeriesSubAddr("secdon")
@@ -161,20 +176,23 @@ func TestSecurityDonationAttackPreservesSolvencyAndReclaim(cur realm, t *testing
 	detail := Render("s/secdon")
 	uassert.True(t, len(detail) > 0)
 
-	// After expiry, ReclaimExpired sends exact 4,000 to commons and 6,777 to issuer.
+	// The donation is surplus over what holders are owed, so the next sweep
+	// sends it to the commons; the vault goes back to exactly 10,000.
 	ro := banker.NewReadonlyBanker()
 	beforeCommons := ro.GetCoin(commonsAddr, "ugnot")
-	beforeIssuer := ro.GetCoin(issuerAddr, "ugnot")
-
-	testing.SetHeight(28000)
 	testing.SetOriginSend(nil)
 	testing.SetOriginSpend(nil)
+	testing.SetRealm(testing.NewUserRealm(bobAddr))
+	uassert.Equal(t, int64(777), SweepCommons(cross(cur), "secdon"))
+	uassert.Equal(t, beforeCommons+777, ro.GetCoin(commonsAddr, "ugnot"))
+	uassert.Equal(t, int64(10000), ro.GetCoin(subAddr, "ugnot"))
+
+	// After expiry the issuer still cannot take the holders' floor.
+	testing.SetHeight(28000)
 	testing.SetRealm(testing.NewUserRealm(issuerAddr))
-	reclaimed := ReclaimExpired(cross(cur), "secdon")
-	uassert.Equal(t, int64(6777), reclaimed)
-	uassert.Equal(t, beforeCommons+4000, ro.GetCoin(commonsAddr, "ugnot"))
-	uassert.Equal(t, beforeIssuer+6777, ro.GetCoin(issuerAddr, "ugnot"))
-	uassert.Equal(t, int64(0), ro.GetCoin(subAddr, "ugnot"))
+	uassert.AbortsWithMessage(t, cur, "demurrage series never close; holders can always redeem the floor", func() {
+		ReclaimExpired(cross(cur), "secdon")
+	})
 }
 
 func TestSecurityNonIssuerCannotAddMerchantOrReclaim(cur realm, t *testing.T) {
@@ -186,7 +204,7 @@ func TestSecurityNonIssuerCannotAddMerchantOrReclaim(cur realm, t *testing.T) {
 	attacker := testutils.TestAddress("attacker")
 	testing.SetRealm(testing.NewUserRealm(attacker))
 	uassert.AbortsWithMessage(t, cur, "only series issuer can add merchants", func() {
-		AddMerchant(cross(cur), "secauth", merchAddr)
+		AddMerchant(cross(cur), "secauth", merchAddr, merchAddr)
 	})
 
 	testing.SetHeight(29100)
@@ -213,7 +231,7 @@ func TestSecurityMintAndCoFundModeMismatchRejected(cur realm, t *testing.T) {
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 1000)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
 	uassert.AbortsWithMessage(t, cur, "use CoFundMint for cofunded series", func() {
-		Mint(cross(cur), "secmixc", aliceAddr)
+		Mint(cross(cur), "secmixc", aliceAddr, 1)
 	})
 
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 1000)))
@@ -232,11 +250,11 @@ func TestSecurityNonCustodialBurnOnlyCannotDrainOtherHolder(cur realm, t *testin
 	// Mint 5 notes to Bob and 5 notes to Alice.
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 5000)))
 	testing.SetRealm(testing.NewUserRealm(bobAddr))
-	Mint(cross(cur), "secnc", bobAddr)
+	Mint(cross(cur), "secnc", bobAddr, 5)
 
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 5000)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
-	Mint(cross(cur), "secnc", aliceAddr)
+	Mint(cross(cur), "secnc", aliceAddr, 5)
 
 	ro := banker.NewReadonlyBanker()
 	uassert.Equal(t, int64(5), ro.GetCoin(bobAddr, denom))
@@ -255,7 +273,7 @@ func TestSecuritySupplyCapOverflowWithMaxInt64(cur realm, t *testing.T) {
 	CreateSeries(cross(cur), "secov1", "Overflow Guard 1", uint8(banknote.ModeExpiring), 1000, 500, 0, 0, 100, false, "")
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 5000)))
 	testing.SetRealm(testing.NewUserRealm(aliceAddr))
-	Mint(cross(cur), "secov1", aliceAddr)
+	Mint(cross(cur), "secov1", aliceAddr, 5)
 
 	testing.SetOriginSend(nil)
 	testing.SetOriginSpend(nil)
@@ -284,7 +302,7 @@ func TestSecurityNonPayableFunctionsRejectAttachedCoins(cur realm, t *testing.T)
 	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 1000)))
 	testing.SetRealm(testing.NewUserRealm(issuerAddr))
 	uassert.AbortsWithMessage(t, cur, "this function does not accept attached coins", func() {
-		AddMerchant(cross(cur), "secnp", merchAddr)
+		AddMerchant(cross(cur), "secnp", merchAddr, merchAddr)
 	})
 
 	// Attaching ugnot to RemoveMerchant must abort.

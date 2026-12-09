@@ -202,8 +202,11 @@ func BuildNoteCanvas(spec Spec, fullDenom string, vaultUgnot, liveSupply, height
 			rateLabel = FormatBps(q.RateBps)
 		}
 	}
-	required := liveSupply * spec.BackingPerUnit
-	if !spec.IsExpired(height) && vaultUgnot < required {
+	if err == nil && spec.Mode == ModeDemurrage && spec.IsExpired(height) {
+		statusLabel = "FLOOR " + FormatBps(q.RateBps) + " FOREVER"
+	}
+	required, rerr := RequiredBacking(spec, liveSupply, height)
+	if rerr == nil && !spec.IsClosed(height) && vaultUgnot < required {
 		statusLabel = "UNDERCOLLATERALIZED"
 		statusFill = "#991b1b"
 	}

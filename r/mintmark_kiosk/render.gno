@@ -76,7 +76,7 @@ func renderKioskHome(res *mux.ResponseWriter, req *mux.Request) {
 
 	var out strings.Builder
 	out.WriteString("# MintMark Tavern Kiosk\n\n")
-	out.WriteString("1-Tx approval-free checkout powered by native realm coins + non-persistable `BankerTypeOriginSend` delegation. Paying an item burns the banknote and settles `ugnot` straight to the merchant inside the same transaction.\n\n")
+	out.WriteString("Pay for an item by attaching MintMark notes to `Buy`. In that one transaction the kiosk hands MintMark a `BankerTypeOriginSend` banker that can only move the notes you attached, MintMark burns them, and pays their value in ugnot from the series vault to the payout address the series issuer set for this kiosk. No approve step, and the kiosk cannot pick who gets paid.\n\n")
 	out.WriteString(ufmt.Sprintf(
 		`<gno-button href="%s" label="Back to MintMark Vaults" variant="outline" /> <gno-button href="%s:api/state" label="Kiosk JSON (:api/state)" variant="outline" />`,
 		mintmarkBaseURL(),
@@ -115,7 +115,7 @@ func renderKioskHome(res *mux.ResponseWriter, req *mux.Request) {
 
 			statusLine := ufmt.Sprintf("Merchant receives **%s ugnot** (rate %s)", banknote.FormatInt(holderOut), banknote.FormatBps(rateBps))
 			if commonsOut > 0 {
-				statusLine += ufmt.Sprintf(" + **%s ugnot** to Commons", banknote.FormatInt(commonsOut))
+				statusLine += ufmt.Sprintf(" (the other %s ugnot of face value has already decayed to the commons)", banknote.FormatInt(commonsOut))
 			}
 			if expired {
 				statusLine = "**Series Expired**"
@@ -123,7 +123,7 @@ func renderKioskHome(res *mux.ResponseWriter, req *mux.Request) {
 
 			allowTag := "Allowlisted"
 			if !allowlisted {
-				allowTag = "Open / Pending Allowlist"
+				allowTag = "Not allowlisted by the issuer yet: checkout will fail"
 			}
 
 			card := ufmt.Sprintf(
@@ -196,7 +196,7 @@ func renderKioskAPI(res *mux.ResponseWriter, req *mux.Request) {
 		sb.WriteString(`,"symbol":"` + escapeJSON(it.Symbol) + `"`)
 		sb.WriteString(`,"denom":"` + escapeJSON(denom) + `"`)
 		sb.WriteString(`,"priceUnits":` + strconv.FormatInt(it.PriceUnits, 10))
-		sb.WriteString(`,"merchant":"` + escapeJSON(it.Merchant.String()) + `"`)
+		sb.WriteString(`,"merchant":"` + escapeJSON(mintmark.MerchantPayout(it.Symbol, kioskAddr).String()) + `"`)
 		sb.WriteString(`,"holderOut":` + strconv.FormatInt(holderOut, 10))
 		sb.WriteString(`,"commonsOut":` + strconv.FormatInt(commonsOut, 10))
 		sb.WriteString(`,"rateBps":` + strconv.FormatInt(rateBps, 10))

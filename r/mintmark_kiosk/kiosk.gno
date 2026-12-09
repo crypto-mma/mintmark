@@ -27,7 +27,6 @@ type Item struct {
 	Description string
 	Symbol      string
 	PriceUnits  int64
-	Merchant    address
 	Active      bool
 	SalesCount  int64
 }
@@ -70,8 +69,10 @@ func initKioskState() {
 	totalSettled = 0
 }
 
-// AddItem registers a purchasable catalog item priced in a registered MintMark series.
-func AddItem(cur realm, id, name, description, symbol string, priceUnits int64, merchant address) {
+// AddItem registers a purchasable catalog item priced in a registered MintMark
+// series. The kiosk does not decide who gets paid: each series issuer binds this
+// kiosk realm to a payout address in mintmark.AddMerchant.
+func AddItem(cur realm, id, name, description, symbol string, priceUnits int64) {
 	if !cur.IsCurrent() {
 		panic("realm handle is not current")
 	}
@@ -102,9 +103,6 @@ func AddItem(cur realm, id, name, description, symbol string, priceUnits int64, 
 	// Verify priceUnits * BackingPerUnit does not overflow inside mintmark.Quote
 	// so Render() can never panic on this catalog item.
 	_, _, _, _ = mintmark.Quote(symbol, priceUnits)
-	if !merchant.IsValid() {
-		panic("invalid merchant payout address")
-	}
 
 	it := &Item{
 		ID:          id,
@@ -112,7 +110,6 @@ func AddItem(cur realm, id, name, description, symbol string, priceUnits int64, 
 		Description: description,
 		Symbol:      symbol,
 		PriceUnits:  priceUnits,
-		Merchant:    merchant,
 		Active:      true,
 	}
 	itemsByID.Set(id, it)
@@ -123,7 +120,6 @@ func AddItem(cur realm, id, name, description, symbol string, priceUnits int64, 
 		"id", id,
 		"symbol", symbol,
 		"price_units", strconv.FormatInt(priceUnits, 10),
-		"merchant", merchant.String(),
 	)
 }
 
@@ -159,7 +155,8 @@ func Buy(cur realm, itemID string) int64 {
 
 	// Non-persistable OriginSend banker scoped solely to this transaction's envelope.
 	ob := banker.NewBanker(banker.BankerTypeOriginSend, cur)
-	settled := mintmark.RedeemWithBanker(cross(cur), ob, it.Symbol, it.PriceUnits, it.Merchant)
+	settled := mintmark.RedeemWithBanker(cross(cur), ob, it.Symbol, it.PriceUnits)
+	payout := mintmark.MerchantPayout(it.Symbol, cur.Address())
 
 	it.SalesCount++
 	totalSettled += settled
@@ -171,7 +168,7 @@ func Buy(cur realm, itemID string) int64 {
 		ItemID:       it.ID,
 		ItemName:     it.Name,
 		Buyer:        buyer,
-		Merchant:     it.Merchant,
+		Merchant:     payout,
 		Symbol:       it.Symbol,
 		UnitsPaid:    it.PriceUnits,
 		UgnotSettled: settled,
@@ -188,7 +185,7 @@ func Buy(cur realm, itemID string) int64 {
 		"receipt_id", strconv.FormatInt(rcpt.ID, 10),
 		"item_id", it.ID,
 		"buyer", buyer.String(),
-		"merchant", it.Merchant.String(),
+		"merchant", payout.String(),
 		"symbol", it.Symbol,
 		"units", strconv.FormatInt(it.PriceUnits, 10),
 		"ugnot_settled", strconv.FormatInt(settled, 10),

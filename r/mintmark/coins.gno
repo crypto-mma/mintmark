@@ -4,6 +4,8 @@ import (
 	"chain"
 	"chain/banker"
 	"chain/runtime/unsafe"
+
+	"gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote"
 )
 
 const nativeDenom = "ugnot"
@@ -100,4 +102,38 @@ func payFromSub(cur realm, symbol string, to address, amount int64) {
 	sub := subVault(cur, symbol)
 	sb := banker.NewBanker(banker.BankerTypeRealmSend, sub)
 	sb.SendCoins(sub.Address(), to, chain.NewCoins(chain.NewCoin(nativeDenom, amount)))
+}
+
+// refundOriginUgnot sends unused ugnot from this call's attached coins back to
+// the caller in the same transaction.
+func refundOriginUgnot(cur realm, to address, amount int64) {
+	if amount <= 0 {
+		return
+	}
+	ob := banker.NewBanker(banker.BankerTypeOriginSend, cur)
+	ob.SendCoins(cur.Address(), to, chain.NewCoins(chain.NewCoin(nativeDenom, amount)))
+}
+
+// sweepCommons pays a demurrage vault's accrued decay to the commons address:
+// everything above banknote.RequiredBacking for the live supply at height.
+// Afterwards vault == RequiredBacking exactly, so no ugnot is left unassigned.
+// Returns the amount paid (0 for other modes).
+func sweepCommons(cur realm, s *Series, height int64) int64 {
+	if s.Spec.Mode != banknote.ModeDemurrage {
+		return 0
+	}
+	ro := banker.NewReadonlyBanker()
+	vault := ro.GetCoin(s.SubAddr, nativeDenom)
+	supply := ro.TotalCoin(chain.CoinDenom(cur.PkgPath(), s.Spec.Symbol))
+	required, err := banknote.RequiredBacking(s.Spec, supply, height)
+	if err != nil {
+		panic(err.Error())
+	}
+	if vault <= required {
+		return 0
+	}
+	excess := vault - required
+	payFromSub(cur, s.Spec.Symbol, s.CommonsAddr, excess)
+	s.TotalCommonsPaid += excess
+	return excess
 }
