@@ -15,9 +15,9 @@ gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk
 | Package | Test functions | Result | Highlights |
 | --- | ---: | --- | --- |
 | `p/banknote/v2` | 16 | PASS | integer-exact quote sweep, `MintCost` rounds up at the current rate, `RequiredBacking` holds for any redemption order (property test), demurrage never closes |
-| `r/mintmark/v2` | 30 | PASS | lifecycle, render and boundary tests plus adversarial tests: overflow caps, canonical banker, self-arbitrage, under/over-payment refund, donation sweep, burn-only, late minter pays current value |
+| `r/mintmark/v2` | 31 | PASS | lifecycle, render and boundary tests plus adversarial tests: overflow caps, canonical banker, self-arbitrage, under/over-payment refund, donation sweep, burn-only, late minter pays current value, issuer can withdraw only the unused sponsor pool |
 | `r/mintmark_kiosk/v2` | 10 | PASS | one-transaction checkout for co-funded and demurrage notes, allowlist gate, payout bound by issuer (kiosk cannot redirect), version-aware links |
-| **Total** | **56** | **PASS** | `gno lint` clean |
+| **Total** | **57** | **PASS** | `gno lint` clean |
 
 ## 1b. Local gnodev End-to-End, v2 (`scripts/verify_local_gnodev.sh`)
 
@@ -96,4 +96,4 @@ Deploys the three v2 packages to a fresh `gnodev`, seeds every mode and checks r
 
 - **`gnokey` CLI (`v1.8.1`)**: Full support for `-send "<N>/gno.land/r/<addr>/mintmark:<sym>"` across both `Redeem` and `mintmark_kiosk.Buy`, verified live on `onyx-1` in TXs #13, #14, and #17 above.
 - **`gnoweb` `txlink.SetSend`**: Correctly URL-encodes and decodes `.send` with slash/colon realm denoms in the `$help` transaction builder.
-- **Adena Browser Extension**: Standard `ugnot` calls (`Mint`, `CoFundMint`, `TopUpMatchPool`) work via `window.adena.DoContract`. Custom realm-denom `-send` UI rendering varies by wallet version, so every Gnoweb detail page and the Companion SPA include copy-ready `gnokey` commands as a guaranteed fallback.
+- **Adena Browser Extension**: The companion page sends `Mint` and `CoFundMint` (paid in `ugnot`) and kiosk `Buy` (paid in a note denom) through `window.adena.DoContract`. Neither has yet been signed end to end with a real wallet in our tests; the gnokey commands are verified. Custom realm-denom `-send` UI rendering varies by wallet version, so every Gnoweb detail page and the Companion SPA include copy-ready `gnokey` commands as a guaranteed fallback.

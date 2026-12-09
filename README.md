@@ -15,9 +15,9 @@ Prepaid community vouchers on Gno.land. An issuer locks GNOT in a vault and gets
 
 Hackathon meal vouchers, guild perks, local "spend it here" stipends and matched civic vouchers all have the same shape: someone prepays, people spend, shops get paid. On most chains this becomes a token contract plus `approve` + `transferFrom`, and the shop has to trust that the issuer will actually pay out. MintMark makes three guarantees instead:
 
-- **Fully backed.** Each series holds its GNOT in its own sub-account (`cur.Sub("s/"+symbol)`). Any page shows the vault balance next to what holders could redeem right now.
+- **Fully backed.** Each series holds its GNOT in its own sub-account (`cur.Sub("s/"+symbol)`). Any page shows the vault balance next to what holders could redeem right now. (Expiring notes are stipends: after expiry they are worth nothing and the issuer takes back the unspent backing.)
 - **One transaction to pay.** The buyer sends notes with the `Buy` call. The kiosk hands MintMark a per-transaction banker; MintMark burns the notes and pays the shop in GNOT. No approve step.
-- **The issuer picks who gets paid, not the shop software.** `AddMerchant(symbol, kioskRealm, payoutAddr)` binds a shop's payout address. A kiosk realm cannot redirect money elsewhere.
+- **The issuer picks who gets paid, not the shop software (v2).** `AddMerchant(symbol, kioskRealm, payoutAddr)` binds a shop's payout address, so a kiosk realm cannot redirect money elsewhere. In v1, which is what runs on onyx-1 today, the kiosk chose the payout address.
 
 ## Three kinds of notes
 
@@ -37,11 +37,12 @@ An independent review of v1 found real problems. v2 fixes them; all fixes have r
 | After expiry a demurrage series could be closed and holders lost the floor. | Demurrage series never close. The floor stays redeemable forever; `ReclaimExpired` is refused. |
 | The kiosk chose who got paid. | The issuer binds the payout address in `AddMerchant`; the kiosk only routes. |
 | Decay sat in the vault until expiry. | Anything above what holders are owed is swept to the commons after each mint/redeem, or by anyone via `SweepCommons`. |
+| A co-funded series with no expiry locked its sponsor pool forever. | The issuer can withdraw the *unused* pool with `WithdrawMatchPool`; GNOT backing existing notes stays put. |
 
 ### Deployment status (honest)
 
 - **Live on onyx-1: v1** at `.../mintmark`, `.../mintmark_kiosk`, `p/.../banknote` (deployed Dec 9, seeded with all three modes; TX hashes in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md)).
-- **v2 is in this repo** at versioned paths `.../mintmark/v2`, `.../mintmark_kiosk/v2`, `p/.../banknote/v2`. It passes 56 tests and a full local `gnodev` end-to-end run (below). It is not yet on onyx-1. `scripts/deploy_onyx.sh` and `scripts/seed_onyx.sh` deploy and seed it.
+- **v2 is in this repo** at versioned paths `.../mintmark/v2`, `.../mintmark_kiosk/v2`, `p/.../banknote/v2`. It passes 57 tests and a full local `gnodev` end-to-end run (below). It is not yet on onyx-1. `scripts/deploy_onyx.sh` and `scripts/seed_onyx.sh` deploy and seed it.
 - The companion page tries `/v2` first and falls back to v1, so it works with either.
 
 ## Architecture
@@ -66,7 +67,7 @@ Requires Go and Gno `v1.8.1` (`gno`, `gnokey`, `gnodev`).
 
 ```bash
 gno lint ./p/banknote ./r/mintmark ./r/mintmark_kiosk
-gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk      # 56 tests
+gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk      # 57 tests
 
 # Local chain: deploys v2, seeds every mode, checks payouts, refunds,
 # the floor after expiry, the refused reclaim, and that gnoweb pages return 200.

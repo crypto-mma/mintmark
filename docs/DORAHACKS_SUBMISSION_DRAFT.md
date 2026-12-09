@@ -28,15 +28,15 @@ Meal vouchers at an event, a guild's drink tab, a sponsor matching a local stipe
 - **Each series is a real coin.** Notes are issued with `BankerTypeRealmIssue` as `/gno.land/r/<addr>/mintmark:<symbol>`, so they show up in `bank/balances` and move with a plain send.
 - **Each series has its own vault.** GNOT backing sits in `cur.Sub("s/"+symbol)`. Every gnoweb page shows the vault next to what holders are owed right now.
 - **Pay in one transaction.** The buyer sends notes with `mintmark_kiosk.Buy`. The kiosk passes a per-transaction `OriginSend` banker to MintMark, which burns the notes and pays the shop in GNOT. No approve step.
-- **The issuer decides who gets paid.** `AddMerchant(symbol, kiosk, payoutAddr)` binds a shop's payout address; a kiosk cannot redirect it.
+- **The issuer decides who gets paid (v2).** `AddMerchant(symbol, kiosk, payoutAddr)` binds a shop's payout address; a kiosk cannot redirect it.
 
 ### Three kinds of notes
 1. **Expiring** (`grant`): full value until an expiry block; afterwards the issuer can take back what was not spent.
 2. **Demurrage** (`freigeld`): loses value linearly to a floor, then holds the floor forever. The lost part goes to a commons address fixed at creation. Minting costs the current value, rounded up, with change refunded.
-3. **Co-funded** (`brew`): a sponsor pays part of each note; these notes can only be spent at allowlisted shops, so nobody can mint cheap and cash out.
+3. **Co-funded** (`brew`): a sponsor pays part of each note; these notes can only be spent at allowlisted shops, so nobody can mint cheap and cash out. The issuer can withdraw sponsor GNOT that has not matched any mint yet.
 
 ### What we verified
-- 56 `gno test` functions pass, `gno lint` clean. They include a property test that redeems in random orders and checks the vault always covers what is owed.
+- 57 `gno test` functions pass, `gno lint` clean. They include a property test that redeems in random orders and checks the vault always covers what is owed.
 - A local `gnodev` script deploys v2, runs every flow and checks the money moved as promised (shop payout, refund on a late mint, floor after expiry, refused reclaim, gnoweb pages).
 - v1 has been live on onyx-1 since Dec 9 with all three modes seeded; transaction hashes are in `docs/MEASUREMENTS.md`.
 
