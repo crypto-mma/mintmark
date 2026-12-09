@@ -168,6 +168,37 @@ func TopUpMatchPool(cur realm, symbol string) int64 {
 	return s.MatchPool
 }
 
+// WithdrawMatchPool lets the issuer take back sponsor ugnot that has not been
+// used to match any mint yet. The pool backs no notes, so holders are not
+// affected; without this a perpetual co-funded series would lock its pool forever.
+func WithdrawMatchPool(cur realm, symbol string, amount int64) int64 {
+	assertCurrent(cur)
+	assertNoOriginSend()
+	s := getSeries(symbol)
+	if cur.Previous().Address() != s.Issuer {
+		panic("only series issuer can withdraw the match pool")
+	}
+	if s.Spec.Mode != banknote.ModeCoFunded {
+		panic("match pool withdrawal is only valid for cofunded series")
+	}
+	if amount <= 0 || amount > s.MatchPool {
+		panic("amount must be between 1 and the unused match pool")
+	}
+	s.MatchPool -= amount
+	payFromSub(cur, symbol, s.Issuer, amount)
+
+	now := runtime.ChainHeight()
+	recordActivity("withdraw", symbol, s.Issuer, 0, amount, now)
+	chain.Emit(
+		EventMatchPoolTopUp,
+		"symbol", symbol,
+		"sponsor", s.Issuer.String(),
+		"added", "-"+strconv.FormatInt(amount, 10),
+		"pool", strconv.FormatInt(s.MatchPool, 10),
+	)
+	return s.MatchPool
+}
+
 // TopUpMatchPoolWithBanker allows a DAO or sponsor realm to fund a ModeCoFunded
 // match pool programmatically using a canonical banker capability.
 func TopUpMatchPoolWithBanker(cur realm, b banker.Banker, symbol string, amount int64) int64 {

@@ -232,6 +232,41 @@ func TestCoFundedSeriesLifecycleAndPoolExhaustion(cur realm, t *testing.T) {
 	})
 }
 
+func TestIssuerWithdrawsOnlyUnusedMatchPool(cur realm, t *testing.T) {
+	resetForTest(5100)
+
+	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 5000)))
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	CreateSeries(cross(cur), "cofwd", "Perpetual Match", uint8(banknote.ModeCoFunded), 1000, 0, 0, 5000, 100, true, "")
+
+	// Alice co-funds 4 notes: she pays 2,000, the pool matches 2,000 -> pool 3,000 left.
+	issueEnvelope(chain.NewCoins(chain.NewCoin("ugnot", 2000)))
+	testing.SetRealm(testing.NewUserRealm(aliceAddr))
+	uassert.Equal(t, int64(4), CoFundMint(cross(cur), "cofwd", aliceAddr))
+
+	ro := banker.NewReadonlyBanker()
+	subAddr := SeriesSubAddr("cofwd")
+	uassert.Equal(t, int64(7000), ro.GetCoin(subAddr, "ugnot"))
+
+	testing.SetOriginSend(nil)
+	testing.SetOriginSpend(nil)
+	testing.SetRealm(testing.NewUserRealm(bobAddr))
+	uassert.AbortsWithMessage(t, cur, "only series issuer can withdraw the match pool", func() {
+		WithdrawMatchPool(cross(cur), "cofwd", 1000)
+	})
+
+	testing.SetRealm(testing.NewUserRealm(issuerAddr))
+	uassert.AbortsWithMessage(t, cur, "amount must be between 1 and the unused match pool", func() {
+		WithdrawMatchPool(cross(cur), "cofwd", 3001)
+	})
+
+	issuerBefore := ro.GetCoin(issuerAddr, "ugnot")
+	uassert.Equal(t, int64(0), WithdrawMatchPool(cross(cur), "cofwd", 3000))
+	uassert.Equal(t, issuerBefore+3000, ro.GetCoin(issuerAddr, "ugnot"))
+	// The 4,000 ugnot backing Alice's 4 notes stays in the vault.
+	uassert.Equal(t, int64(4000), ro.GetCoin(subAddr, "ugnot"))
+}
+
 func TestSubRealmVaultIsolationAcrossSeries(cur realm, t *testing.T) {
 	resetForTest(6000)
 
