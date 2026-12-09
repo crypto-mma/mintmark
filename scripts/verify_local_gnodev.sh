@@ -27,7 +27,7 @@ printf 'source bonus chronic canvas draft south burst lottery vacant surface sol
 cd "$TMP_DIR"
 gnodev local -node-rpc-listener 127.0.0.1:26657 -web-listener 127.0.0.1:8888 -no-watch > "$TMP_DIR/gnodev.log" 2>&1 &
 GPID=$!
-trap "kill $GPID 2>/dev/null || true" EXIT
+if [ -z "${KEEP_NODE:-}" ]; then trap "kill $GPID 2>/dev/null || true" EXIT; else echo "KEEP_NODE set: gnodev stays up (pid $GPID)"; fi
 
 for i in $(seq 1 40); do
   if grep -q "node is ready" "$TMP_DIR/gnodev.log" 2>/dev/null; then

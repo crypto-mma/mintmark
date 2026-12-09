@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MintMark — Native Realm Banknote Explorer &amp; Demurrage Simulator</title>
-  <meta name="description" content="Zero-backend explorer for MintMark on Onyx Testnet (onyx-1): inspect isolated sub-realm vaults, scrub Gesell demurrage curves, and execute 1-Tx approval-free native coin settlements." />
+  <title>MintMark</title>
+  <meta name="description" content="MintMark: prepaid community vouchers on Gno.land. Fund a voucher series with GNOT, hand out notes, and let people spend them at a shop in one transaction." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23123228'/%3E%3Ctext x='16' y='21' font-family='Georgia' font-size='13' text-anchor='middle' fill='%23e4a348'%3EMM%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -14,7 +15,7 @@
         <span class="brand-seal" aria-hidden="true">MM</span>
         <div>
           <h1>MintMark</h1>
-          <p class="subtitle">Native Realm Banknotes &middot; Isolated Sub-Vaults &middot; 1-Tx Settlement</p>
+          <p class="subtitle">Prepaid community vouchers on Gno.land, fully backed by GNOT</p>
         </div>
       </div>
       <div class="topbar-controls">
@@ -41,11 +42,21 @@
       </div>
     </section>
 
+    <section class="panel tour" aria-label="Try it in three steps">
+      <div class="panel-head"><h2>Try the loop in three steps</h2></div>
+      <ol class="tour-steps">
+        <li id="tourStep1"><strong>Get notes.</strong> Pick a series below, set the units, and press <em>Mint via Adena</em>. You pay GNOT into that series' vault and receive notes.</li>
+        <li id="tourStep2"><strong>Spend them.</strong> In the kiosk, press <em>Pay with Adena</em> on an item. One transaction: your notes burn and the shop is paid in GNOT.</li>
+        <li><strong>Check the receipt.</strong> It shows up in the receipts table, and on Gnoweb, without a backend.</li>
+      </ol>
+      <p id="walletBalances" class="hint">Connect Adena to see your GNOT and note balances.</p>
+    </section>
+
     <section class="kpi-grid" aria-label="Protocol reserves">
       <article class="kpi-card">
-        <span class="kpi-label">Isolated Vault Reserves</span>
+        <span class="kpi-label">GNOT Held in Vaults</span>
         <strong id="kpiVault" class="kpi-value tabular">—</strong>
-        <span id="kpiVaultSub" class="kpi-sub">Read via ReadonlyBanker.GetCoin(cur.Sub)</span>
+        <span id="kpiVaultSub" class="kpi-sub">One separate vault per series</span>
       </article>
       <article class="kpi-card">
         <span class="kpi-label">Active Series / Block</span>
@@ -53,14 +64,14 @@
         <span id="kpiBlockSub" class="kpi-sub">Chain height —</span>
       </article>
       <article class="kpi-card">
-        <span class="kpi-label">1-Tx Kiosk Settled</span>
+        <span class="kpi-label">Paid to Shops</span>
         <strong id="kpiSettled" class="kpi-value tabular">—</strong>
-        <span class="kpi-sub">Zero approve() via BankerTypeOriginSend</span>
+        <span class="kpi-sub">Through one-transaction checkout</span>
       </article>
       <article class="kpi-card">
-        <span class="kpi-label">Commons Vault Funded</span>
+        <span class="kpi-label">Sent to the Commons</span>
         <strong id="kpiCommons" class="kpi-value tabular">—</strong>
-        <span class="kpi-sub">Zero-dust Gesell demurrage accrual</span>
+        <span class="kpi-sub">Value that decayed from idle notes</span>
       </article>
     </section>
 
@@ -82,11 +93,11 @@
 
       <div class="panel">
         <div class="panel-head">
-          <h2>Zero-Dust Block Height Simulator</h2>
-          <span class="pill pill-muted">Exact BigInt Math</span>
+          <h2>What Is a Note Worth at Block N?</h2>
+          <span class="pill pill-muted">Same integer math as the realm</span>
         </div>
         <p class="hint">
-          Mirrors <code>p/banknote/math.gno</code> integer arithmetic. Drag the block scrubber to inspect exact holder redemption vs. Commons Vault accrual with zero rounding dust.
+          Drag the slider to a future block. A <em>freigeld</em> note loses value over time until it hits its floor, so holding it costs something and spending it early pays. The part it loses goes to a commons address, not to the issuer. The numbers use the same integer math as <code>p/banknote/math.gno</code>.
         </p>
 
         <div class="sim-controls">
@@ -104,7 +115,7 @@
           </div>
 
           <div class="field-inline">
-            <label for="simUnitsInput">Units to Redeem</label>
+            <label for="simUnitsInput">Units</label>
             <input id="simUnitsInput" type="number" min="1" step="1" value="100" />
           </div>
         </div>
@@ -113,15 +124,15 @@
 
         <div class="sim-results">
           <div class="sim-metric">
-            <span>Gross Backing</span>
+            <span>Face Value</span>
             <strong id="simGross" class="tabular">—</strong>
           </div>
           <div class="sim-metric sim-metric-holder">
-            <span>Holder Payout</span>
+            <span>Holder Gets</span>
             <strong id="simHolder" class="tabular">—</strong>
           </div>
           <div class="sim-metric sim-metric-commons">
-            <span>Commons Share</span>
+            <span>Already Decayed</span>
             <strong id="simCommons" class="tabular">—</strong>
           </div>
           <div class="sim-metric">
@@ -133,18 +144,18 @@
 
         <div class="cli-box">
           <div class="cli-head">
-            <span>1-Click Copy <code>gnokey</code> CLI Command</span>
+            <span>Same action as a <code>gnokey</code> command</span>
             <button id="copyCliBtn" class="btn btn-small" type="button">Copy</button>
           </div>
           <pre id="cliSnippet"><code></code></pre>
         </div>
 
         <div class="action-bar">
-          <button id="adenaMintBtn" class="btn btn-primary" type="button">Execute Mint via Adena</button>
+          <button id="adenaMintBtn" class="btn btn-primary" type="button">Mint via Adena</button>
           <a id="gnowebSeriesLink" class="btn btn-secondary" target="_blank" rel="noopener">Inspect on Gnoweb &nearr;</a>
         </div>
         <p id="adenaNotice" class="footnote">
-          Wallet note: Minting sends standard <code>ugnot</code> and works in Adena. Spending custom native realm denoms (<code>/gno.land/r/...:sym</code>) is always guaranteed via <code>gnokey maketx call -send</code> if a wallet UI restricts slash/colon denoms.
+          Minting sends plain <code>ugnot</code>. Paying at the kiosk sends the note itself (a realm-issued coin such as <code>/gno.land/r/…/mintmark:brew</code>); if your wallet version refuses that denom, the gnokey command does the same thing.
         </p>
       </div>
     </section>
@@ -152,16 +163,17 @@
     <section class="panel kiosk-panel">
       <div class="panel-head">
         <div>
-          <h2>Tavern Kiosk &mdash; 1-Tx Approval-Free Merchant Checkout</h2>
-          <p class="hint">Customer sends native banknotes directly to <code>mintmark_kiosk.Buy</code>; the kiosk passes a non-persistable <code>BankerTypeOriginSend</code> banker to <code>mintmark.RedeemWithBanker</code> to burn notes and pay the merchant in <code>ugnot</code> in one transaction.</p>
+          <h2>Tavern Kiosk: Pay With Notes in One Transaction</h2>
+          <p class="hint">You send notes with the <code>Buy</code> call. The kiosk hands them to MintMark, which burns them and pays the shop in GNOT from that series' vault. No approve step, no second transaction. The shop's payout address is set by the voucher issuer, so a kiosk cannot redirect the money.</p>
         </div>
         <a id="gnowebKioskLink" class="link-pill" target="_blank" rel="noopener">Open Kiosk in Gnoweb &nearr;</a>
       </div>
 
       <div id="kioskMenu" class="kiosk-grid"></div>
+      <p id="kioskNotice" class="footnote" aria-live="polite"></p>
 
       <div class="receipts-wrap">
-        <h3>Live On-Chain 1-Tx Settlement Receipts</h3>
+        <h3>Receipts (read live from the chain)</h3>
         <table class="audit-table">
           <thead>
             <tr>
@@ -170,7 +182,7 @@
               <th>Item</th>
               <th>Buyer</th>
               <th class="num">Paid</th>
-              <th class="num">Merchant Payout</th>
+              <th class="num">Shop Was Paid</th>
             </tr>
           </thead>
           <tbody id="receiptRows"></tbody>
@@ -180,7 +192,7 @@
   </main>
 
   <footer class="footer container">
-    <span>MintMark &middot; Zero-backend static client querying Onyx-1 ABCI <code>vm/qrender</code> directly.</span>
+    <span>MintMark &middot; Static page, no backend: it reads the realms straight from the Onyx RPC.</span>
     <span id="walletBadge">Wallet: Not connected</span>
   </footer>
 

@@ -481,3 +481,8 @@ select, input[type="text"], input[type="number"] {
   .workspace-grid { grid-template-columns: 1fr; }
   .kiosk-grid { grid-template-columns: 1fr; }
 }
+
+.tour { margin-bottom: 16px; }
+.tour-steps { margin: 0 0 8px; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
+.tour-steps li { line-height: 1.5; }
+.kiosk-actions { display: flex; flex-wrap: wrap; gap: 6px; }
