@@ -7,8 +7,8 @@ Prepaid community vouchers on Gno.land. An issuer locks GNOT in a vault and gets
 
 ## For judges: three links, two minutes
 
-1. **The realm itself, rendered by gnoweb:** https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark — each series shows its banknote, its vault balance and whether the vault covers every note.
-2. **The shop:** https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark_kiosk — menu items priced in notes and the receipts of past purchases.
+1. **The realm itself, rendered by gnoweb:** https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2 — each series shows its banknote, its vault balance and whether the vault covers every note.
+2. **The shop:** https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2 — menu items priced in notes and the receipts of past purchases.
 3. **The companion page:** https://mintmark-app-seven.vercel.app — a three-step walkthrough (get notes → pay at the kiosk → see the receipt), plus a slider that shows what a decaying note is worth at any future block.
 
 ## What problem it solves
@@ -17,7 +17,7 @@ Hackathon meal vouchers, guild perks, local "spend it here" stipends and matched
 
 - **Fully backed.** Each series holds its GNOT in its own sub-account (`cur.Sub("s/"+symbol)`). Any page shows the vault balance next to what holders could redeem right now. (Expiring notes are stipends: after expiry they are worth nothing and the issuer takes back the unspent backing.)
 - **One transaction to pay.** The buyer sends notes with the `Buy` call. The kiosk hands MintMark a per-transaction banker; MintMark burns the notes and pays the shop in GNOT. No approve step.
-- **The issuer picks who gets paid, not the shop software (v2).** `AddMerchant(symbol, kioskRealm, payoutAddr)` binds a shop's payout address, so a kiosk realm cannot redirect money elsewhere. In v1, which is what runs on onyx-1 today, the kiosk chose the payout address.
+- **The issuer picks who gets paid, not the shop software (v2).** `AddMerchant(symbol, kioskRealm, payoutAddr)` binds a shop's payout address, so a kiosk realm cannot redirect money elsewhere. In v1 (still on onyx-1 as history) the kiosk chose the payout address.
 
 ## Three kinds of notes
 
@@ -44,11 +44,12 @@ An independent review of v1 found real problems. v2 fixes them; all fixes have r
 | | Code | Where it runs | Deployer namespace |
 | --- | --- | --- | --- |
 | **v1** | commits up to `8af82a3` (Dec 9) | **live on onyx-1** at `.../mintmark`, `.../mintmark_kiosk`, `p/.../banknote`, seeded with all three modes (TX hashes in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md)) | `g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7` |
-| **v2** | from `84a57e3` (Dec 9) to `main` | this repo; 57 tests and a full local `gnodev` end-to-end run pass. **Not yet on onyx-1.** | will deploy from a new key, `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2`, at `.../mintmark/v2`, `.../mintmark_kiosk/v2`, `p/.../banknote/v2` |
+| **v2** | from `84a57e3` (Dec 9) to `main` | **live on onyx-1** since block 1745579 (Dec 10) at `.../mintmark/v2`, `.../mintmark_kiosk/v2`, `p/.../banknote/v2`, seeded with all three modes plus the demurrage lifecycle proof (TX hashes in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md#3b-v2-on-onyx-1)); 57 tests and a local `gnodev` end-to-end run pass | `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2` |
 
 - v2 gets a new deployer because the v1 deployer key can no longer sign. v1 stays on chain unchanged as history.
 - `scripts/deploy_onyx.sh` rewrites the namespace in the source to the deploying key's address, then deploys; `scripts/seed_onyx.sh` seeds every mode. Runbook, measured cost and post-deploy checklist: [docs/DEPLOY_V2.md](docs/DEPLOY_V2.md).
-- The companion page tries `/v2` first and falls back to v1, so it works with either.
+- The companion page defaults to the v2 namespace, tries `/v2` first and falls back to v1, so it works with either.
+- onyx-1 parks new packages as inert until a package approver enables them (about a minute here), so `deploy_v2_newkey.sh` deploys first and `SEED_ONLY=1` seeds once the packages are live.
 
 ### Built during the hackathon
 

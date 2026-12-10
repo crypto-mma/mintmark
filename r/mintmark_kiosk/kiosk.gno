@@ -10,7 +10,7 @@ import (
 	"strconv"
 
 	"gno.land/p/nt/avl/v0"
-	"gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark/v2"
+	"gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2"
 )
 
 const (

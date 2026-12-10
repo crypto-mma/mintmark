@@ -3,7 +3,7 @@ package mintmark
 import (
 	"chain/runtime/unsafe"
 
-	"gno.land/p/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/banknote/v2"
+	"gno.land/p/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/banknote/v2"
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/mux/v0"
 )

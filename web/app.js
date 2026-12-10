@@ -111,7 +111,7 @@
 
   const state = {
     network: "onyx",
-    deployAddr: "g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7",
+    deployAddr: "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2",
     mmData: null,
     kioskData: null,
     selectedSymbol: "freigeld",
@@ -674,7 +674,7 @@
     if (state.network === "local") {
       $("deployAddrInput").value = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5";
     } else {
-      $("deployAddrInput").value = "g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7";
+      $("deployAddrInput").value = "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2";
     }
     loadLive();
   });

@@ -33,7 +33,10 @@ Package deploys were measured on a local gnodev with the same storage price as o
 export GNOROOT=<gno v1.8.1 checkout>        # needed by gno lint/test
 ./scripts/deploy_v2_newkey.sh              # preflight: key, Keychain, password, balance, tests, free paths
 DEPLOY=1 ./scripts/deploy_v2_newkey.sh     # preflight, then deploy_onyx.sh + seed_onyx.sh
+SEED_ONLY=1 ./scripts/deploy_v2_newkey.sh  # once vm/qpkgmeta_json says "live": seed only
 ```
+
+onyx-1 parks a new package as `inert` until a package approver enables it, so the seed inside the `DEPLOY=1` pass fails at its first query. On Dec 10 all three packages went live within about a minute; then `SEED_ONLY=1` ran the full seed. Results: [MEASUREMENTS.md §3b](MEASUREMENTS.md#3b-v2-on-onyx-1).
 
 The deploy script rewrites the namespace inside `p/` and `r/` to the new address before deploying (that edit is meant to be committed). The seed signs every step with the same key (issuer and patron) and binds the shop payout to the v1 patron address, which only receives.
 

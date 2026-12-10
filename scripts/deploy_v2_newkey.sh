@@ -8,6 +8,11 @@ set -euo pipefail
 #
 #   ./scripts/deploy_v2_newkey.sh            # preflight only (default, no broadcast)
 #   DEPLOY=1 ./scripts/deploy_v2_newkey.sh   # preflight, then deploy_onyx.sh + seed_onyx.sh
+#   SEED_ONLY=1 ./scripts/deploy_v2_newkey.sh  # packages already live: preflight, then seed_onyx.sh only
+#
+# onyx-1 parks new packages as "inert" until a package approver enables them, so
+# the seed cannot run in the same pass as the deploy. Deploy first, wait for
+# vm/qpkgmeta_json to say "live", then run SEED_ONLY=1.
 #
 # Env:
 #   KEY          gnokey key name            (default: mintmark-deploy-2)
@@ -64,14 +69,17 @@ find "$TMP/p" "$TMP/r" -type f \( -name '*.gno' -o -name 'gnomod.toml' \) -exec 
   || fail "lint/test failed on the namespace-rewritten copy"
 ok "lint + tests pass under namespace $ADDR"
 
-# 6. Paths are free on chain (a v2 deploy must not collide).
+# 6. Paths are free on chain (a v2 deploy must not collide), or live for SEED_ONLY.
+# qpkgmeta_json answers "absent" for a free path, "inert" while it awaits approval,
+# "live" once enabled.
+WANT_STATUS="absent"
+[ -n "${SEED_ONLY:-}" ] && WANT_STATUS="live"
 for pp in "gno.land/p/${ADDR}/banknote/v2" "gno.land/r/${ADDR}/mintmark/v2" "gno.land/r/${ADDR}/mintmark_kiosk/v2"; do
-  # qpkgmeta_json answers {"status":"absent"} for a free path, "live" for a deployed one.
-  if ! gnokey query -remote "$REMOTE" -data "$pp" vm/qpkgmeta_json 2>/dev/null | grep -q '"status":"absent"'; then
-    fail "$pp is not free on chain (or the RPC did not answer)"
+  if ! gnokey query -remote "$REMOTE" -data "$pp" vm/qpkgmeta_json 2>/dev/null | grep -q "\"status\":\"${WANT_STATUS}\""; then
+    fail "$pp is not ${WANT_STATUS} on chain (or the RPC did not answer)"
   fi
 done
-ok "v2 package paths are free"
+ok "v2 package paths are ${WANT_STATUS}"
 
 if [ "$BAL" -lt "$MIN_UGNOT" ]; then
   echo "WAITING: fund $ADDR on $CHAIN_ID (have $BAL, need $MIN_UGNOT ugnot). Everything else is ready."
@@ -79,7 +87,7 @@ if [ "$BAL" -lt "$MIN_UGNOT" ]; then
 fi
 ok "balance sufficient"
 
-if [ -z "${DEPLOY:-}" ]; then
+if [ -z "${DEPLOY:-}" ] && [ -z "${SEED_ONLY:-}" ]; then
   echo "Preflight passed. Re-run with DEPLOY=1 to deploy and seed."
   exit 0
 fi
@@ -88,7 +96,9 @@ LOG_DIR="${LOG_DIR:-$(mktemp -d -t mintmark-v2-deploy)}"
 echo "Deploying; logs in $LOG_DIR (they contain TX hashes, no secrets)"
 KEY_PASS="$(security find-generic-password -s "$KEYCHAIN_SERVICE" -a "$KEY" -w)"
 export KEY_PASS REMOTE CHAIN_ID MERCHANT_ADDR COMMONS_ADDR
-DEPLOY_KEY="$KEY" ./scripts/deploy_onyx.sh 2>&1 | tee "$LOG_DIR/deploy.log"
+if [ -z "${SEED_ONLY:-}" ]; then
+  DEPLOY_KEY="$KEY" ./scripts/deploy_onyx.sh 2>&1 | tee "$LOG_DIR/deploy.log"
+fi
 DEPLOY_KEY="$KEY" PATRON_KEY="$KEY" ./scripts/seed_onyx.sh 2>&1 | tee "$LOG_DIR/seed.log"
 unset KEY_PASS
 echo "Done. Next: follow docs/DEPLOY_V2.md (post-deploy checklist)."
