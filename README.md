@@ -22,7 +22,7 @@ Gnome Tavern evaluates submissions on four weighted criteria. Every row maps one
 | Criterion (weight) | Official description | Direct MintMark v2 evidence |
 | --- | --- | --- |
 | **Technical quality (40%)** | Correct, clear code that works as described in the deployment. | 3 live v2 packages on `onyx-1` (blocks `1745579`, `1745581`, `1745582`), 4 lifecycle proof TXs below, pinned Gno API lines below, 57 passing `gno test` functions (16 `banknote`, 31 `mintmark` including 13 security tests, 10 `mintmark_kiosk`), `gno lint` clean, `make verify` and `make bench` ([bench/results.json](bench/results.json)). |
-| **User appeal (20%)** | Something people would want to use or share, with a clear and polished experience. | Zero-login companion app ([mintmark-app-seven.vercel.app](https://mintmark-app-seven.vercel.app)) reading `onyx-1` directly over ABCI `vm/qrender`, interactive `BigInt` demurrage slider, live gnoweb kiosk (`mintmark_kiosk/v2`) with receipts, copyable `gnokey` commands, and Adena mint/buy hooks. |
+| **User appeal (20%)** | Something people would want to use or share, with a clear and polished experience. | Zero-login companion app ([mintmark-app-seven.vercel.app](https://mintmark-app-seven.vercel.app)) reading `onyx-1` directly over ABCI `vm/qrender`, interactive `BigInt` demurrage slider, live gnoweb kiosk (`mintmark_kiosk/v2`) with receipts, copyable `gnokey` commands, and live Chrome Adena wallet signing confirmed on `onyx-1` across all three modes (`freigeld`, `grant`, `brew`). |
 | **Creativity (20%)** | An original idea, or a fresh take on what can be built on Gno.land. | Three monetary rules (`Expiring`, `Demurrage` with a permanent floor and automatic commons sweep, `Co-Funded` with merchant-only settlement) issued as native bank coins (`BankerTypeRealmIssue`), isolated in `cur.Sub` sub-account vaults, and settled in 1 transaction via `BankerTypeOriginSend` (zero `approve()`). |
 | **Docs & demo (20%)** | A clear README and a demo that clearly shows what the product does. | Plain-language README, 60-second [docs/TRY-IT.md](docs/TRY-IT.md), [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md), [bench/README.md](bench/README.md), live `onyx-1` screenshots below, transparent development history, honest limits, and the [1:45 1080p YouTube demo with English narration, calm BGM, and captions](https://youtu.be/pWtjB4459ME) showing live kiosk receipts at 0:03 ([docs/VIDEO_FIRST_30S.md](docs/VIDEO_FIRST_30S.md)). |
 
@@ -42,6 +42,18 @@ v2 runs on `onyx-1` under `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2`. Every link
 | Kiosk `Buy("mead")`: 500 `brew` burned, 500,000 ugnot paid to issuer-bound shop address, 1 TX | 1745624 | 16,426,170 | [GCW4JvbQX0...](https://gnoscan.io/transactions/details?txhash=GCW4JvbQX0Wv7%2FG0AYb59hhQzX0AoECGiA0bpk8vLkI%3D&chainId=onyx-1) |
 | Late demurrage mint: pays today's value (78,000 ugnot), 22,000 ugnot change refunded, 100,000 ugnot decay swept to commons | 1745637 | 13,718,523 | [TfKb021ffL...](https://gnoscan.io/transactions/details?txhash=TfKb021ffLCQLAA2ApdPKu84fCfDvjv%2BwEP2dle0780%3D&chainId=onyx-1) |
 | Post-expiry demurrage redeem: 100 `flash` still pays 60,000 ugnot (60% floor), 64,000 ugnot decay swept to commons | 1745648 | 13,237,234 | [DKjLMfRQjG...](https://gnoscan.io/transactions/details?txhash=DKjLMfRQjGGmHJ57ocS66ZKYgQpo45zndqn7gq5fF7U%3D&chainId=onyx-1) |
+
+### Real Adena browser wallet proof on onyx-1
+
+Signed in Chrome with a real Adena browser wallet (`g1a65hljdwcz56e2ew7tu9kk7ac3znvjxenw39a2`, `sequence: 3`) directly through the live companion app (`https://mintmark-app-seven.vercel.app`), covering all three MintMark series modes:
+
+| Adena browser TX (full log in [MEASUREMENTS §3b](docs/MEASUREMENTS.md#real-adena-browser-wallet-proof-on-onyx-1)) | Block | Gas used | TX |
+| --- | ---: | ---: | --- |
+| Demurrage `Mint("freigeld", 100)`: paid exact current price `98,820 ugnot` (`0` refund), auto-swept `8,850 ugnot` accrued decay to commons | 1760402 | 13,925,433 | [n+F86KTAlp...](https://gnoscan.io/transactions/details?txhash=n%2BF86KTAlpL75IeJqRZmLurnc%2Bf0RrOTD1IlTDp8SFU%3D&chainId=onyx-1) |
+| Expiring `Mint("grant", 100)`: paid `100,000 ugnot`, minted `100 grant` to wallet | 1760407 | 13,277,454 | [COlga9tG8n...](https://gnoscan.io/transactions/details?txhash=COlga9tG8nO7xS%2F2ErcwazU7SSN%2BDaF3gSxEw5dhCy0%3D&chainId=onyx-1) |
+| Co-funded `CoFundMint("brew", 100)`: paid `50,000 ugnot` + `50,000 ugnot` sponsor match, minted `100 brew` to wallet | 1760410 | 13,396,206 | [sw22ip2PuY...](https://gnoscan.io/transactions/details?txhash=sw22ip2PuYgsB9HSsFcYVO%2BjV0yxtbvCDmzVDcGyszA%3D&chainId=onyx-1) |
+
+Resulting live state on `onyx-1`: `g1a65hl...w39a2` holds `100 freigeld`, `100 grant`, `100 brew`, and `299,346,121 ugnot`; total v2 vault backing is `4,419,970 ugnot` (all 4 series `solvent: true`); commons treasury `g18lvlq...zv864` rose to `340,850 ugnot` (`+8,850 ugnot` from the `freigeld` mint sweep); `mintmark_kiosk/v2` remains at `3` receipts totalling `1,250,000 ugnot` settled (no Adena kiosk `Buy` TX has been executed on chain yet).
 
 The Gno APIs doing the work, with exact code lines:
 
@@ -160,7 +172,7 @@ Step-by-step `gnokey` commands: [docs/TRY-IT.md](docs/TRY-IT.md).
 
 ## Known limits
 
-- **Wallet support for note denoms.** Minting sends plain `ugnot`. Paying at the kiosk sends a realm-issued denom (`/gno.land/r/<addr>/mintmark/v2:brew`). Adena's `DoContract` passes the `send` field through as a string, but neither `Mint` nor `Buy` has been confirmed end to end with a real Adena wallet yet; the `gnokey` commands are verified live on `onyx-1`.
+- **Wallet support for note denoms.** Minting sends plain `ugnot` and is verified end to end with a real Chrome Adena browser wallet on `onyx-1` across all three series modes (`Mint` on `freigeld` and `grant`, `CoFundMint` on `brew`; blocks `1760402`, `1760407`, `1760410` above). Paying at the kiosk sends a realm-issued denom (`/gno.land/r/<addr>/mintmark/v2:brew`); Adena's `DoContract` passes the `send` field through as a string, but a real Adena kiosk `Buy` TX has not been signed on chain yet. Kiosk 1-Tx `Buy` checkout is verified live on `onyx-1` via `gnokey` (`3` receipts, `1,250,000 ugnot` settled).
 - **Test activity so far comes from the team's own wallets.** There are no outside users yet.
 - **Testnet only.** Nothing here has been audited.
 

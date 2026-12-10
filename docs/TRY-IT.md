@@ -34,7 +34,7 @@ python3 -m http.server 8080 --directory web
 
 - Queries `https://rpc.onyx.testnets.gno.land:443` directly via ABCI `vm/qrender` (`:api/state`).
 - Drag the **Simulated Block Height** slider to see exact `BigInt` holder payout vs. already-decayed Commons share update live.
-- Click **Connect Adena** to mint (`Mint` / `CoFundMint`, paid in `ugnot`) or pay at the kiosk (`Buy`, paid in note denoms). End-to-end Adena signing has not yet been confirmed with a real wallet; every action also has a verified, copyable `gnokey` command.
+- Click **Connect Adena** to mint (`Mint` / `CoFundMint`, paid in `ugnot`) or pay at the kiosk (`Buy`, paid in note denoms). Real Chrome Adena signing is verified live on `onyx-1` for `Mint` (`freigeld`, `grant`) and `CoFundMint` (`brew`); Adena kiosk `Buy` with custom realm denoms is not yet confirmed on chain, and every action also has a verified, copyable `gnokey` command.
 
 ## 3. End-to-end 1-Tx native coin flow via `gnokey`
 

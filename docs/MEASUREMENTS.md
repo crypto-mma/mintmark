@@ -128,8 +128,24 @@ Deployed and seeded on Dec 10, 2026 from `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8
 
 After the seed and `TRY-IT.md` check: the key holds `1500 grant, 750 freigeld, 500 brew, 300 flash` and `272,385,900 ugnot` (`273,218,100 ugnot` immediately after step 18); the commons address `g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864` holds `332,000 ugnot` (`176,000` from v2 `flash` + `156,000` from v1 `flash`); `mintmark_kiosk/v2` records 3 receipts totalling `1,250,000 ugnot`; `:api/state` reports every series `"solvent":true`. Deploy plus seed took 26.8 GNOT from the key (300 to 273.2), including GNOT still locked in vaults or paid to the shop and commons.
 
+### Real Adena browser wallet proof on onyx-1
+
+On Dec 10, 2026 (15:25 to 15:26 UTC / Dec 11 00:25 to 00:26 KST), a separate Chrome Adena browser wallet (`g1a65hljdwcz56e2ew7tu9kk7ac3znvjxenw39a2`, `account_number: 7968`, `sequence: 3`) signed three live transactions against `mintmark/v2` via the companion app (`https://mintmark-app-seven.vercel.app`, `window.adena.DoContract`), exercising all three series modes:
+
+| # | Action (memo) | Height | Gas Used | Storage Fee | TX Hash (GnoScan) | Verified On-Chain Outcome |
+| ---: | --- | ---: | ---: | ---: | --- | --- |
+| 1 | `Mint("freigeld", "", "100")` (`MintMark freigeld`) | `1760402` | `13,925,433` | `120,200 ugnot` | [`n+F86KTAlpL75IeJqRZmLurnc+f0RrOTD1IlTDp8SFU=`](https://gnoscan.io/transactions/details?txhash=n%2BF86KTAlpL75IeJqRZmLurnc%2Bf0RrOTD1IlTDp8SFU%3D&chainId=onyx-1) | Paid exact current demurrage price `98,820 ugnot` (`refund=0`), minted `100 freigeld` to `g1a65hl...w39a2`, and auto-swept `8,850 ugnot` accrued decay from `freigeld` vault to commons `g18lvlq...zv864` |
+| 2 | `Mint("grant", "", "100")` (`MintMark grant`) | `1760407` | `13,277,454` | `120,200 ugnot` | [`COlga9tG8nO7xS/2ErcwazU7SSN+DaF3gSxEw5dhCy0=`](https://gnoscan.io/transactions/details?txhash=COlga9tG8nO7xS%2F2ErcwazU7SSN%2BDaF3gSxEw5dhCy0%3D&chainId=onyx-1) | Paid `100,000 ugnot` (`refund=0`), locked in `grant` vault, minted `100 grant` to `g1a65hl...w39a2` |
+| 3 | `CoFundMint("brew", "")` (`MintMark brew`) | `1760410` | `13,396,206` | `120,000 ugnot` | [`sw22ip2PuYgsB9HSsFcYVO+jV0yxtbvCDmzVDcGyszA=`](https://gnoscan.io/transactions/details?txhash=sw22ip2PuYgsB9HSsFcYVO%2BjV0yxtbvCDmzVDcGyszA%3D&chainId=onyx-1) | Paid `50,000 ugnot` + `50,000 ugnot` sponsor match, minted `100 brew` to `g1a65hl...w39a2` |
+
+Verified post-Adena on-chain state (queried at block `#1760764` / `#1760791`):
+- **Adena wallet (`g1a65hljdwcz56e2ew7tu9kk7ac3znvjxenw39a2`)**: `100/gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:brew, 100/...:freigeld, 100/...:grant, 299346121ugnot` (`300,000,000` faucet start minus `248,820` mint backing, `44,659` gas fees, and `360,400` storage fees = `299,346,121 ugnot` exact).
+- **Vaults (`mintmark/v2:api/state`)**: `grant` `1,600` live (`1,600,000 ugnot`), `freigeld` `850` live (`839,970 ugnot`), `brew` `600` live (`1,800,000 ugnot` vault, `1,200,000 ugnot` remaining match pool), `flash` `300` live (`180,000 ugnot`); total vault backing `4,419,970 ugnot`, all four series `"solvent":true`.
+- **Commons treasury (`g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864`)**: `340,850 ugnot` (`184,850` from v2 = `176,000 flash` + `8,850 freigeld`, plus `156,000` from v1 `flash`).
+- **Tavern kiosk (`mintmark_kiosk/v2:api/state`)**: unchanged at `3` receipts totalling `1,250,000 ugnot` settled (`2x Honey Mead`, `1x Commons Espresso`, all from `gnokey`). No Adena-signed kiosk `Buy` transaction has been executed on chain yet.
+
 ## 4. Wallet & Tooling Compatibility Notes
 
 - **`gnokey` CLI (`v1.8.1`)**: Full support for `-send "<N>/gno.land/r/<addr>/mintmark/v2:<sym>"` (and v1 paths) across both `Redeem` and `mintmark_kiosk.Buy`, verified live on `onyx-1` in v1 TXs #13, #14, #17 and v2 TXs #11, #12, #16, #18, #20 above.
 - **`gnoweb` `txlink.SetSend`**: Correctly URL-encodes and decodes `.send` with slash/colon realm denoms in the `$help` transaction builder.
-- **Adena Browser Extension**: The companion page sends `Mint` and `CoFundMint` (paid in `ugnot`) and kiosk `Buy` (paid in a note denom) through `window.adena.DoContract`. Neither has yet been signed end to end with a real wallet in our tests; the gnokey commands are verified. Custom realm-denom `-send` UI rendering varies by wallet version, so every Gnoweb detail page and the Companion SPA include copy-ready `gnokey` commands as a guaranteed fallback.
+- **Adena Browser Extension**: The companion page sends `Mint` and `CoFundMint` (paid in `ugnot`) and kiosk `Buy` (paid in a note denom) through `window.adena.DoContract`. `Mint` (`freigeld`, `grant`) and `CoFundMint` (`brew`) are verified live end to end on `onyx-1` with a real Chrome Adena extension (`g1a65hljdwcz56e2ew7tu9kk7ac3znvjxenw39a2`, blocks `1760402`, `1760407`, `1760410` above). Kiosk `Buy` with a custom realm-issued note denom has not yet been signed with Adena on chain; custom realm-denom `-send` UI rendering varies by wallet version, so every Gnoweb detail page and the Companion SPA include verified, copy-ready `gnokey` commands as a guaranteed fallback.
