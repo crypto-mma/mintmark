@@ -348,9 +348,11 @@
 
     $("kpiVault").textContent = `${fmtInt(mm.totals.vaultUgnot)} ugnot`;
     $("kpiVaultSub").textContent = `Across ${mm.series.length} separate series vaults`;
-    const active = mm.series.filter((s) => !s.expired && !s.reclaimed).length;
+    const active = mm.series.filter(
+      (s) => !s.reclaimed && !s.expired && !(s.expiryHeight > 0 && mm.height >= s.expiryHeight)
+    ).length;
     $("kpiSeries").textContent = `${active} / ${mm.series.length}`;
-    $("kpiBlockSub").textContent = `Block #${fmtInt(mm.height)} (${mm.chainId})`;
+    $("kpiBlockSub").innerHTML = `Block #${fmtInt(mm.height)} <span class="nowrap">(${escXML(mm.chainId)})</span>`;
     $("kpiSettled").textContent = `${fmtInt(mm.totals.kioskSettledUgnot)} ugnot`;
     $("kpiCommons").textContent = `${fmtInt(mm.totals.commonsPaidUgnot)} ugnot`;
 
@@ -479,10 +481,20 @@
       .map((it) => {
         const sendVal = `${it.priceUnits}${it.denom}`;
         const cliCmd = `gnokey maketx call -pkgpath "${kk.pkgPath}" -func Buy -args "${it.id}" -send "${sendVal}" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
+        const series = (state.mmData?.series || []).find((x) => x.symbol === it.symbol);
+        let cofundLine = "";
+        if (series && series.mode === 3) {
+          const bpu = BigInt(series.backingPerUnit);
+          const units = BigInt(it.priceUnits);
+          const sponsorShare = ((bpu * BigInt(series.matchBps)) / 10000n) * units;
+          const userShare = bpu * units - sponsorShare;
+          cofundLine = `<div class="kiosk-meta">Minting ${fmtInt(it.priceUnits)} ${escXML(it.symbol)}: you pay ${fmtInt(userShare)} ugnot + sponsor matches ${fmtInt(sponsorShare)} ugnot</div>`;
+        }
         return `<article class="kiosk-card">
           <h4>${escXML(it.name)}</h4>
           <p>${escXML(it.description)}</p>
           <div class="kiosk-price">${fmtInt(it.priceUnits)} ${escXML(it.symbol)} &rarr; ${fmtInt(it.holderOut)} ugnot</div>
+          ${cofundLine}
           <div class="kiosk-meta">Rate: ${fmtBps(it.rateBps)}${it.commonsOut > 0 ? ` | Commons +${fmtInt(it.commonsOut)} ugnot` : ""} | Sales: ${it.salesCount}</div>
           <div class="kiosk-actions">
             <button class="btn btn-primary btn-small pay-kiosk-btn" data-item="${escXML(it.id)}" data-send="${escXML(sendVal)}" type="button">Pay ${fmtInt(it.priceUnits)} ${escXML(it.symbol)} with Adena</button>
@@ -509,16 +521,20 @@
     } else {
       recEl.innerHTML = [...kk.receipts]
         .reverse()
-        .map(
-          (r) => `<tr>
+        .map((r) => {
+          const series = (state.mmData?.series || []).find((x) => x.symbol === r.symbol);
+          const rateNote = series
+            ? `<span class="receipt-rate">${fmtBps(quoteBigInt(series, r.unitsPaid, r.height).rateBps)} at purchase</span>`
+            : "";
+          return `<tr>
             <td class="mono">${r.id}</td>
             <td class="mono">#${fmtInt(r.height)}</td>
             <td>${escXML(r.itemName)}</td>
             <td class="mono">${escXML(r.buyer.slice(0, 10))}...${escXML(r.buyer.slice(-6))}</td>
             <td class="num">${fmtInt(r.unitsPaid)} ${escXML(r.symbol)}</td>
-            <td class="num"><strong>${fmtInt(r.ugnotSettled)} ugnot</strong></td>
-          </tr>`
-        )
+            <td class="num"><strong>${fmtInt(r.ugnotSettled)} ugnot</strong>${rateNote}</td>
+          </tr>`;
+        })
         .join("");
     }
   }
@@ -557,7 +573,7 @@
         state.selectedSymbol = mmData.series[0].symbol;
       }
       $("rpcDot").className = "dot dot-live";
-      $("rpcStatus").textContent = `Live ${mmData.chainId} · Block #${fmtInt(mmData.height)} · ${mmData.series.length} series read from ${state.mmPkg.replace(/^gno\.land\/r\/g1[0-9a-z]+\//, "")}`;
+      $("rpcStatus").innerHTML = `Live <span class="nowrap">${escXML(mmData.chainId)}</span> &middot; Block #${fmtInt(mmData.height)} &middot; ${mmData.series.length} series read from ${escXML(state.mmPkg.replace(/^gno\.land\/r\/g1[0-9a-z]+\//, ""))}`;
       if (state.adenaAddr) loadBalances();
     } catch (err) {
       state.mmPkg = `gno.land/r/${state.deployAddr}/mintmark`;

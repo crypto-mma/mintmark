@@ -2,8 +2,8 @@
 
 Every number and TX hash below was observed from Gno `v1.8.1` runs: `gno test`, local `gnodev`, and the live Onyx testnet (`onyx-1`).
 
-- **v2** (this repo's code, paths `.../v2`): sections 1 and 1b. Verified with tests and a local gnodev end-to-end run. Not yet deployed to onyx-1.
-- **v1** (live on onyx-1 since Dec 9): sections 2 to 4.
+- **v2** (this repo's code, paths `.../v2`): sections 1, 1b, and 3b. Verified with 57 tests, a local `gnodev` end-to-end run, and live deployment + seed on `onyx-1` since block `1745579` (Dec 10, 2026).
+- **v1** (on `onyx-1` since Dec 9, retained on chain as history): sections 2 and 3.
 
 ## 1. Automated Test Suite, v2 (`gno v1.8.1`)
 
@@ -94,7 +94,9 @@ Deploys the three v2 packages to a fresh `gnodev`, seeds every mode and checks r
 
 ## 3b. v2 on onyx-1
 
-Deployed and seeded on Dec 10, 2026 from `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2` (key `mintmark-deploy-2`) with `scripts/deploy_v2_newkey.sh`. onyx-1 parks new packages as inert until a package approver enables them; all three were live within about a minute, then the seed ran with `SEED_ONLY=1`. Issuer and patron are the same key; the shop payout is bound to `g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd`, the commons is `g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864`.
+Deployed and seeded on Dec 10, 2026 from `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2` (key `mintmark-deploy-2`) with `scripts/deploy_v2_newkey.sh`. onyx-1 parks new packages as inert until a package approver enables them; all three were live within about a minute, then the seed ran with `SEED_ONLY=1`. Issuer and patron are the same key; the shop payout is bound to `g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd`, the commons is `g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864`, the `mintmark/v2` realm address is `g17s7jujl8a5a6zlvhyyl6que3s5pja5rw03n4pj`, and the `mintmark_kiosk/v2` realm address is `g1eknpfmggls35nnxsjj4jf02du53qlspeucdgl7`.
+
+> Expand the Events tab on GnoScan to see note amounts and burn events — GnoScan's Send field omits note amounts, and `g17s7jujl8a5a6zlvhyyl6que3s5pja5rw03n4pj` is the `mintmark/v2` realm address where redeemed notes return to be burned via `RemoveCoin`.
 
 | Package | Height | Gas used | TX hash |
 | --- | ---: | ---: | --- |

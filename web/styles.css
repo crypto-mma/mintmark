@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --paper: #f6f3ec;
   --card: #fdfbf7;
   --ink: #15211c;
@@ -33,6 +34,7 @@ body {
 }
 
 .tabular { font-variant-numeric: tabular-nums; }
+.nowrap { white-space: nowrap; }
 
 .topbar {
   background: #10201a;
@@ -360,6 +362,8 @@ select, input[type="text"], input[type="number"] {
 .slider-bounds {
   display: flex;
   justify-content: space-between;
+  gap: 6px 12px;
+  flex-wrap: wrap;
   font-size: 11px;
   color: var(--muted);
   font-family: var(--mono);
@@ -486,3 +490,7 @@ select, input[type="text"], input[type="number"] {
 .tour-steps { margin: 0 0 8px; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 .tour-steps li { line-height: 1.5; }
 .kiosk-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.receipts-wrap { overflow-x: auto; }
+.receipts-wrap .audit-table td.mono,
+.receipts-wrap .audit-table td.num { white-space: nowrap; word-break: normal; }
+.receipt-rate { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }

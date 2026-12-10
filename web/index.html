@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
   <title>MintMark</title>
   <meta name="description" content="MintMark: prepaid community vouchers on Gno.land. Fund a voucher series with GNOT, hand out notes, and let people spend them at a shop in one transaction." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23123228'/%3E%3Ctext x='16' y='21' font-family='Georgia' font-size='13' text-anchor='middle' fill='%23e4a348'%3EMM%3C/text%3E%3C/svg%3E" />
@@ -155,7 +156,7 @@
           <a id="gnowebSeriesLink" class="btn btn-secondary" target="_blank" rel="noopener">Inspect on Gnoweb &nearr;</a>
         </div>
         <p id="adenaNotice" class="footnote">
-          Minting sends plain <code>ugnot</code>. Paying at the kiosk sends the note itself (a realm-issued coin such as <code>/gno.land/r/…/mintmark:brew</code>); if your wallet version refuses that denom, the gnokey command does the same thing.
+          Minting sends plain <code>ugnot</code>. Paying at the kiosk sends the note itself (a realm-issued coin such as <code>/gno.land/r/…/mintmark/v2:brew</code>); if your wallet version refuses that denom, the gnokey command does the same thing.
         </p>
       </div>
     </section>
@@ -174,6 +175,7 @@
 
       <div class="receipts-wrap">
         <h3>Receipts (read live from the chain)</h3>
+        <p class="hint">Each receipt locks in the note's rate at its purchase block. Menu payouts above use the current block and fall over time for demurrage notes.</p>
         <table class="audit-table">
           <thead>
             <tr>

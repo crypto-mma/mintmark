@@ -1,6 +1,6 @@
 # DoraHacks BUIDL Submission Draft: MintMark
 
-Paste-ready text for the BUIDL form. The only open field is the demo video link.
+Paste-ready text for the BUIDL form. Replace `<INSERT_FINAL_YOUTUBE_URL>` after uploading `mintmark-final-1080p-nocaps.mp4` + `mintmark-final-1080p.en.srt` (or `mintmark-final-1080p.mp4`).
 
 ## Title
 MintMark
@@ -17,7 +17,15 @@ Payments / Public goods
 - Realm on onyx-1 (gnoweb): https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2
 - Kiosk on onyx-1: https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2
 - Live JSON state: https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:api/state
-- Demo video: `<YouTube link>`
+- Demo video: `<INSERT_FINAL_YOUTUBE_URL>` (1:50, English captions, no voice; the opening 8 s is an AI-generated illustration (Veo 3.1), labelled.)
+- Thumbnail / cover image: `thumbnail-1920x1080.png` (16:9, live `brew` banknote from the companion page; 720p copy: `thumbnail-1280x720.png`)
+
+### Key v2 transactions on GnoScan (`onyx-1`)
+> Expand the Events tab on GnoScan to see note amounts and burn events — GnoScan's Send field omits note amounts, and `g17s7jujl8a5a6zlvhyyl6que3s5pja5rw03n4pj` is the `mintmark/v2` realm address where redeemed notes return to be burned via `RemoveCoin`.
+
+- Kiosk 1-Tx `Buy("mead")` (block `1745624`, 500 `brew` → 500,000 ugnot to issuer-bound payout `g1az8…kldd`): https://gnoscan.io/transactions/details?txhash=GCW4JvbQX0Wv7%2FG0AYb59hhQzX0AoECGiA0bpk8vLkI%3D&chainId=onyx-1
+- Late demurrage `Mint("flash", 100)` (block `1745637`, 78,000 ugnot backing + 22,000 ugnot refunded): https://gnoscan.io/transactions/details?txhash=TfKb021ffLCQLAA2ApdPKu84fCfDvjv%2BwEP2dle0780%3D&chainId=onyx-1
+- Post-expiry `Redeem("flash")` at 60% floor (block `1745648`): https://gnoscan.io/transactions/details?txhash=DKjLMfRQjGGmHJ57ocS66ZKYgQpo45zndqn7gq5fF7U%3D&chainId=onyx-1
 
 ## Description
 
@@ -25,7 +33,7 @@ Payments / Public goods
 Meal vouchers at an event, a guild's drink tab, a sponsor matching a local stipend: someone prepays, people spend, a shop gets paid. On-chain this usually means a token contract plus `approve` and `transferFrom`, all campaigns sharing one treasury, and a shop trusting the issuer to pay out.
 
 ### What MintMark does
-- **Each series is a real coin.** Notes are issued with `BankerTypeRealmIssue` as `/gno.land/r/<addr>/mintmark:<symbol>`, so they show up in `bank/balances` and move with a plain send.
+- **Each series is a real coin.** Notes are issued with `BankerTypeRealmIssue` as `/gno.land/r/<addr>/mintmark/v2:<symbol>`, so they show up in `bank/balances` and move with a plain send.
 - **Each series has its own vault.** GNOT backing sits in `cur.Sub("s/"+symbol)`. Every gnoweb page shows the vault next to what holders are owed right now.
 - **Pay in one transaction.** The buyer sends notes with `mintmark_kiosk.Buy`. The kiosk passes a per-transaction `OriginSend` banker to MintMark, which burns the notes and pays the shop in GNOT. No approve step.
 - **The issuer decides who gets paid (v2).** `AddMerchant(symbol, kiosk, payoutAddr)` binds a shop's payout address; a kiosk cannot redirect it.
@@ -38,12 +46,12 @@ Meal vouchers at an event, a guild's drink tab, a sponsor matching a local stipe
 ### What we verified
 - 57 `gno test` functions pass, `gno lint` clean. They include a property test that redeems in random orders and checks the vault always covers what is owed.
 - A local `gnodev` script deploys v2, runs every flow and checks the money moved as promised (shop payout, refund on a late mint, floor after expiry, refused reclaim, gnoweb pages).
-- v1 has been live on onyx-1 since Dec 9 with all three modes seeded; transaction hashes are in `docs/MEASUREMENTS.md`.
+- **v2 has been live on onyx-1 since block `1745579` (Dec 10, 2026)** under `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2`, seeded with all three modes (`grant`, `freigeld`, `brew`) plus the `flash` demurrage lifecycle proof (late mint with 22,000 ugnot change refund at block `1745637`, refused `ReclaimExpired`, and post-expiry 60% floor redeem at block `1745648`). Full transaction hashes and GnoScan links are in `docs/MEASUREMENTS.md` §3b and the README's "How Gno.land is used" table.
 
 ### Honest limits
-- onyx-1 runs v1. v2 fixes v1's demurrage pricing and payout-binding problems and is in the repo and tested locally, but is not yet deployed on onyx-1.
-- Paying with Adena sends a realm-issued denom; this has not yet been confirmed end to end with a real wallet. The gnokey command always works.
-- All activity so far comes from the team's own wallets.
+- v2 runs on onyx-1; v1 stays on chain as history.
+- Paying with Adena sends a realm-issued denom (`/gno.land/r/<addr>/mintmark/v2:brew`); this has not yet been confirmed end to end with a real wallet. The `gnokey` command always works.
+- All activity so far comes from the team's own wallets. Testnet only; not audited.
 
 ### What's next
-Deploy v2, run a real voucher round with a Gno community event, and add a shop-side page that shows today's takings.
+Run a real voucher round with a Gno community event, confirm end-to-end Adena note-denom checkout, and add a shop-side page that shows today's takings.

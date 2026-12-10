@@ -13,7 +13,7 @@ Prepaid community vouchers on Gno.land. An issuer locks GNOT in a vault and gets
 
 ## How Gno.land is used
 
-v2 runs on onyx-1 under `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2`. Every link below opens the transaction on GnoScan.
+v2 runs on onyx-1 under `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2`. Every link below opens the transaction on GnoScan. Expand the Events tab on GnoScan to see note amounts and burn events — GnoScan's Send field omits note amounts, and `g17s7jujl8a5a6zlvhyyl6que3s5pja5rw03n4pj` is the `mintmark/v2` realm address where redeemed notes return to be burned via `RemoveCoin`.
 
 | Deploy | Block | TX |
 | --- | ---: | --- |
@@ -124,7 +124,7 @@ Step-by-step `gnokey` commands: [docs/TRY-IT.md](docs/TRY-IT.md).
 
 ## Known limits
 
-- **Wallet support for note denoms.** Minting sends plain `ugnot` and works in Adena. Paying at the kiosk sends a realm-issued denom (`/gno.land/r/<addr>/mintmark:brew`). Adena's `DoContract` passes the `send` field through as a string, but this has not yet been confirmed end to end with a real wallet; the gnokey command always works.
+- **Wallet support for note denoms.** Minting sends plain `ugnot` and works in Adena. Paying at the kiosk sends a realm-issued denom (`/gno.land/r/<addr>/mintmark/v2:brew`). Adena's `DoContract` passes the `send` field through as a string, but this has not yet been confirmed end to end with a real wallet; the gnokey command always works.
 - **Test activity so far comes from the team's own wallets.** There are no outside users yet.
 - **Testnet only.** Nothing here has been audited.
 

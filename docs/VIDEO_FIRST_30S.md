@@ -1,23 +1,23 @@
-# MintMark: the first 30 seconds of the demo video
+# MintMark: the first 30 seconds of `mintmark-final-1080p.mp4`
 
-The opening shows money moving before it explains anything. Everything on screen is live on onyx-1 (v2, namespace `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2`). The rest of the video follows [DEMO_SCRIPT_165S.md](DEMO_SCRIPT_165S.md) from its 0:45 mark.
+The opening shows money moving before explaining architecture. Every product frame is recorded live from `onyx-1` (v2, namespace `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2`) at **`2026-12-10 05:17 UTC`**, using the existing seed purchase at block `1745624` (no new transaction was signed). The full 1:50 shot list is in [DEMO_SCRIPT_165S.md](DEMO_SCRIPT_165S.md).
 
-Setup before recording:
+Recording specs:
 
-- Browser at 125% zoom, 1080p. Two tabs: the companion page (https://mintmark-app-seven.vercel.app) and the kiosk on gnoweb (`https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2`).
-- A funded onyx-1 key with at least 10 `brew` notes. Use Adena if it accepts the note denom; otherwise use the copyable `gnokey` command in a terminal split beside the browser.
-- Note the "Paid to shops" figure on the companion page before you start, so the jump is visible.
+- 1920×1080, 30 fps, English captions burned in (no voice; YouTube pair uses `mintmark-final-1080p-nocaps.mp4` + `mintmark-final-1080p.en.srt`).
+- Live pages captured at 1440×810 DPR 8/3 (3840×2160 source frames) so gnoweb receipt block numbers stay on one line and zoom callouts remain sharp.
+- Every live frame is badged with the source and UTC timestamp; the 0:00–0:07.8 hook is explicitly labelled as AI-generated (Veo 3.1).
 
-| Time | On screen | Narration |
+| Time | On screen | Burned-in English caption |
 | --- | --- | --- |
-| 0:00–0:05 | Kiosk on gnoweb, cursor on **Cup of Water — 10 brew**. "Completed 1-Tx Orders" and "Instant Merchant Payout" are in view. | "This tavern takes vouchers. Watch the payout number." |
-| 0:05–0:13 | Press **Pay 10 brew** (Adena) or run `gnokey maketx call ... -func Buy -args "water" -send "10/gno.land/r/.../mintmark/v2:brew"`. Sign. | "One transaction. I send ten brew notes to the kiosk." |
-| 0:13–0:20 | Reload the kiosk page: order count +1, payout +10,000 ugnot, a new row in the receipts. | "The notes are burned, and the tavern got paid ten thousand ugnot in the same transaction. No approve step, no invoice." |
-| 0:20–0:26 | Switch to the companion page, "Paid to shops" has gone up; the `brew` banknote shows **SOLVENT 100%+**. | "The money came out of the brew voucher's own vault, and the vault still covers every note left." |
-| 0:26–0:30 | Hold on the page title. | "This is MintMark: prepaid vouchers on Gno.land that are fully backed and pay out in one transaction." |
+| 0:00–0:07.8 | AI hook (`AI-generated scene (Veo 3.1) · not a product shot`): a blank cream paper voucher burns in a brass dish on an oak tavern counter and three blank brass discs drop into the dish. No UI, text, or numbers inside the footage. | "A voucher asks the shop to trust it gets paid later." / "MintMark: the note burns, the shop is paid. One transaction." |
+| 0:07–0:17 | Live gnoweb kiosk (`mintmark_kiosk/v2`, badged `recorded 2026-12-10 05:17 UTC`): top KPIs show **3 orders** and **1,250,000 ugnot** paid to the shop. | "A tavern kiosk realm on the onyx-1 testnet: 3 orders, 1,250,000 ugnot paid to the shop." |
+| 0:17–0:22 | Live gnoweb kiosk receipts table: zoom to receipt #1 at block **1,745,624** (`Honey Mead`, 500 `brew` in, 500,000 ugnot out). | "Order 1, block 1,745,624: 500 brew in, 500,000 ugnot to the shop." |
+| 0:22–0:27 | Live GnoScan for Buy TX `GCW4JvbQX0…` (badged `TX of 2026-12-10 00:15:09 UTC`): status **Success**, block **1745624**. | "Same order on GnoScan: one transaction, Success, block 1745624." |
+| 0:27–0:33 | GnoScan message details: single call `Buy("mead")` with notes attached, transitioning directly into the expanded **Events** tab (`0:33–0:50`, showing `TransferEvent` 500 `brew` buyer → kiosk, 500,000 ugnot vault → `g1az8…kldd`, and `MintMarkMerchantSettled`). | "One call, Buy(\"mead\"), with the notes attached. No approve step." |
 
-Rules for this segment:
+Notes:
 
-- Only show what happens on screen in that take. If the payment is done with `gnokey` because Adena refused the denom, don't say "with my wallet".
-- The kiosk item id for Cup of Water is `water`; check the kiosk's "CLI 1-Tx Checkout Commands" section for the exact command before recording.
-- Don't mention numbers that are not on screen.
+- Every number in the captions is asserted directly against the live page text logged during recording.
+- Expand the **Events** tab on GnoScan to see note amounts and burn events — GnoScan's Send field omits note amounts, and `g17s7jujl8a5a6zlvhyyl6que3s5pja5rw03n4pj` is the `mintmark/v2` realm address.
+- **Note on the earlier draft:** An earlier draft of this opening planned a fresh live `Buy("water")` (`10 brew` → `10,000 ugnot`) transaction. The final cut keeps the same "money moves first, only what is on screen" rule using the already-confirmed block `1745624` seed purchase so no extra testnet transaction was needed; if a live narrated take is recorded later, run `Buy("water")` first and re-run the kiosk segment.
