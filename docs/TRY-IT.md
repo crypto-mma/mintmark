@@ -2,17 +2,17 @@
 
 Three ways to inspect and interact with MintMark on Onyx Testnet (`onyx-1`) or locally on `gnodev`.
 
-> onyx-1 currently runs **v1** (paths below without `/v2`). The v2 code in this repo deploys to `.../mintmark/v2` and `.../mintmark_kiosk/v2`; on v2, `Mint` takes a third argument, the number of units (`-args "freigeld" -args "" -args "100"`), and charges the current value with change refunded. Section 4 runs v2 locally.
+> onyx-1 runs **v2** at `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2` (paths end in `/v2`). v1 stays on chain at `g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7` as history. On v2, `Mint` takes a third argument, the number of units (`-args "freigeld" -args "" -args "100"`), and charges the current value with change refunded.
 
 ## 1. Browse Live on Gnoweb (Zero Setup)
 
 Open the deployed realms directly in your browser (rendered natively on-chain, zero backend):
 
-- **Vaults & Banknote Gallery**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark`
-- **Demurrage Series (`freigeld`)**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:s/freigeld`
-- **Co-Funded Series (`brew`)**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:s/brew`
-- **Future Block Simulator (no gas)**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:sim/freigeld/100/2500`
-- **Tavern Kiosk (one-transaction checkout)**: `https://onyx.testnets.gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark_kiosk`
+- **Vaults & Banknote Gallery**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2`
+- **Demurrage Series (`freigeld`)**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:s/freigeld`
+- **Co-Funded Series (`brew`)**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:s/brew`
+- **Future Block Simulator (no gas)**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:sim/freigeld/100/2500`
+- **Tavern Kiosk (one-transaction checkout)**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2`
 
 ## 2. Companion Explorer & Demurrage Scrubber (`web/`)
 
@@ -31,9 +31,9 @@ python3 -m http.server 8080 --directory web
 Fund a testnet key from `https://faucet.gno.land` (`onyx-1`), then run:
 
 ```bash
-export DEPLOY_ADDR="g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7"
-export MINTMARK="gno.land/r/${DEPLOY_ADDR}/mintmark"
-export KIOSK="gno.land/r/${DEPLOY_ADDR}/mintmark_kiosk"
+export DEPLOY_ADDR="g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2"
+export MINTMARK="gno.land/r/${DEPLOY_ADDR}/mintmark/v2"
+export KIOSK="gno.land/r/${DEPLOY_ADDR}/mintmark_kiosk/v2"
 export REMOTE="https://rpc.onyx.testnets.gno.land:443"
 
 # 1) Co-fund mint 500 brew notes (pay 250,000 ugnot; sponsor pool matches 250,000 ugnot)
@@ -53,7 +53,7 @@ gnokey maketx call -pkgpath "$MINTMARK" -func Redeem \
 # -> aborts: "series is merchant-only; redeem via allowlisted kiosk"
 
 # 4) Spend 500 brew at Tavern Kiosk in ONE transaction (zero approve())
-#    Merchant receives 500,000 ugnot immediately in the same tx!
+#    The issuer-bound shop payout receives 500,000 ugnot in the same tx.
 gnokey maketx call -pkgpath "$KIOSK" -func Buy \
   -args "mead" -send "500/${MINTMARK}:brew" \
   -gas-fee 100000ugnot -gas-wanted 25000000 \

@@ -11,6 +11,31 @@ Prepaid community vouchers on Gno.land. An issuer locks GNOT in a vault and gets
 2. **The shop:** https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2 — menu items priced in notes and the receipts of past purchases.
 3. **The companion page:** https://mintmark-app-seven.vercel.app — a three-step walkthrough (get notes → pay at the kiosk → see the receipt), plus a slider that shows what a decaying note is worth at any future block.
 
+## How Gno.land is used
+
+v2 runs on onyx-1 under `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2`. Every link below opens the transaction on GnoScan.
+
+| Deploy | Block | TX |
+| --- | ---: | --- |
+| `p/.../banknote/v2` | 1745579 | [QzRQxGIvXP…](https://gnoscan.io/transactions/details?txhash=QzRQxGIvXP9seKDBM%2BIRrBguABWaIAf2oSm7ijlRtq8%3D&chainId=onyx-1) |
+| `r/.../mintmark/v2` | 1745581 | [E636F3Y9Jw…](https://gnoscan.io/transactions/details?txhash=E636F3Y9JwxvcDBUkRvKdOPaCXezwsGPMhJI7JHacA0%3D&chainId=onyx-1) |
+| `r/.../mintmark_kiosk/v2` | 1745582 | [AfuRGR7F55…](https://gnoscan.io/transactions/details?txhash=AfuRGR7F55CjZGabNaFdiSq85BnSime%2FjZReudWBRgg%3D&chainId=onyx-1) |
+
+| Seed step (full list in [MEASUREMENTS §3b](docs/MEASUREMENTS.md#3b-v2-on-onyx-1)) | Block | TX |
+| --- | ---: | --- |
+| Co-funded mint: patron pays 500,000 ugnot, sponsor pool adds 500,000, 1,000 `brew` notes land in the bank | 1745622 | [19vMcpUfWd…](https://gnoscan.io/transactions/details?txhash=19vMcpUfWdCNV7zeMeHGryFva5h2wSsHt09SJ2cqU9U%3D&chainId=onyx-1) |
+| Kiosk `Buy("mead")`: 500 `brew` burned, 500,000 ugnot paid to the issuer-bound shop address, one TX | 1745624 | [GCW4JvbQX0…](https://gnoscan.io/transactions/details?txhash=GCW4JvbQX0Wv7%2FG0AYb59hhQzX0AoECGiA0bpk8vLkI%3D&chainId=onyx-1) |
+| Late demurrage mint: pays today's value, 22,000 ugnot change refunded, decay sent to the commons | 1745637 | [TfKb021ffL…](https://gnoscan.io/transactions/details?txhash=TfKb021ffLCQLAA2ApdPKu84fCfDvjv%2BwEP2dle0780%3D&chainId=onyx-1) |
+| Redeem after expiry still pays the 60% floor | 1745648 | [DKjLMfRQjG…](https://gnoscan.io/transactions/details?txhash=DKjLMfRQjGGmHJ57ocS66ZKYgQpo45zndqn7gq5fF7U%3D&chainId=onyx-1) |
+
+The Gno features doing the work, with the exact lines:
+
+- **Realm-issued coins** (`BankerTypeRealmIssue`): notes are minted and burned as bank coins, so they show up in `bank/balances` and move with a plain send. [`coins.gno#L83-L94`](https://github.com/f-lab-jd/mintmark/blob/911321f/r/mintmark/coins.gno#L83-L94)
+- **One vault per series** (`cur.Sub`): each series' GNOT sits in its own sub-account. [`coins.gno#L14`](https://github.com/f-lab-jd/mintmark/blob/911321f/r/mintmark/coins.gno#L14), paid out with a `BankerTypeRealmSend` banker scoped to that sub-account at [`coins.gno#L103-L104`](https://github.com/f-lab-jd/mintmark/blob/911321f/r/mintmark/coins.gno#L103-L104)
+- **Per-transaction banker** (`BankerTypeOriginSend`): the kiosk hands MintMark a banker that can only move the notes the buyer attached, then MintMark burns them and pays the shop. [`kiosk.gno#L156-L159`](https://github.com/f-lab-jd/mintmark/blob/911321f/r/mintmark_kiosk/kiosk.gno#L156-L159)
+- **Attached coins** (`unsafe.OriginSend`): every payable call checks exactly what was sent. [`coins.gno#L38-L61`](https://github.com/f-lab-jd/mintmark/blob/911321f/r/mintmark/coins.gno#L38-L61)
+- **On-chain UI** (`Render`): gnoweb pages and the `:api/state` JSON come from the realm itself; the companion page reads them through ABCI `vm/qrender`. [`render.gno#L26-L31`](https://github.com/f-lab-jd/mintmark/blob/911321f/r/mintmark/render.gno#L26-L31)
+
 ## What problem it solves
 
 Hackathon meal vouchers, guild perks, local "spend it here" stipends and matched civic vouchers all have the same shape: someone prepays, people spend, shops get paid. On most chains this becomes a token contract plus `approve` + `transferFrom`, and the shop has to trust that the issuer will actually pay out. MintMark makes three guarantees instead:
@@ -85,7 +110,17 @@ gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk      # 57 tests
 python3 -m http.server 8080 --directory web # then open http://localhost:8080/?network=local
 ```
 
-Step-by-step `gnokey` commands: [docs/TRY-IT.md](docs/TRY-IT.md). Screenshots: `docs/screenshots/` (`companion-spa-v2-local.png` and `gnoweb-v2-freigeld-local.png` are v2 on local gnodev; the others are v1 on onyx-1).
+Step-by-step `gnokey` commands: [docs/TRY-IT.md](docs/TRY-IT.md).
+
+## Screenshots (v2 on onyx-1, Dec 10)
+
+| Companion page | Realm on gnoweb |
+| --- | --- |
+| ![Companion page reading mintmark/v2 on onyx-1](docs/screenshots/companion-spa-v2-onyx.png) | ![gnoweb home of mintmark/v2](docs/screenshots/gnoweb-v2-home-onyx.png) |
+| **Kiosk on gnoweb** | **Demurrage series after expiry, at its floor** |
+| ![gnoweb kiosk with receipts](docs/screenshots/gnoweb-v2-kiosk-onyx.png) | ![flash series at the 60% floor](docs/screenshots/gnoweb-v2-flash-onyx.png) |
+
+`companion-spa-v2-local.png` and `gnoweb-v2-freigeld-local.png` are the same pages on local gnodev.
 
 ## Known limits
 

@@ -60,5 +60,5 @@ The deploy script rewrites the namespace inside `p/` and `r/` to the new address
    - MEASUREMENTS: add a v2 onyx-1 section with TX hashes from the logs;
    - TRY-IT and the submission draft: links.
    Keep the v1 links as history.
-8. Retake `docs/screenshots/` on onyx-1 v2.
+8. Retake `docs/screenshots/` on onyx-1 v2 (done Dec 10).
 9. One Adena payment at the kiosk on v2 (by hand), to settle the open wallet question.
