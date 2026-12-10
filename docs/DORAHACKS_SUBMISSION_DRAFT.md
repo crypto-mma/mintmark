@@ -13,7 +13,7 @@ Payments / Public goods
 
 ## Links
 - Try it (companion page, no login or wallet needed): https://mintmark-app-seven.vercel.app
-- GitHub: https://github.com/f-lab-jd/mintmark
+- GitHub: https://github.com/crypto-mma/mintmark
 - Realm on onyx-1 (gnoweb): https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2
 - Kiosk on onyx-1: https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2
 - Live JSON state: https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:api/state
