@@ -605,10 +605,10 @@ func SweepCommons(cur realm, symbol string) int64 {
 	return paid
 }
 
-// ReclaimExpired settles a series vault once height >= ExpiryHeight.
-// For ModeDemurrage, the accrued decay share (10000 - FloorBps) of all remaining
-// unredeemed supply is disbursed to CommonsAddr first so the issuer cannot
-// capture commons funds by waiting out expiry.
+// ReclaimExpired settles an expired expiring or co-funded vault once
+// height >= ExpiryHeight, returning remaining backing and any unused match pool
+// (plus stray donations) to the issuer. Demurrage series never close and are
+// refused here so holders can always redeem the floor.
 func ReclaimExpired(cur realm, symbol string) int64 {
 	assertCurrent(cur)
 	assertNoOriginSend()

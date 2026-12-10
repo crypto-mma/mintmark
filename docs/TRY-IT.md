@@ -1,12 +1,22 @@
-# Try MintMark in 60 Seconds
+# Try MintMark in 60 seconds
 
-Three ways to inspect and interact with MintMark on Onyx Testnet (`onyx-1`) or locally on `gnodev`.
+Four ways to inspect and verify MintMark on Onyx Testnet (`onyx-1`) or locally on `gnodev`.
 
-> onyx-1 runs **v2** at `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2` (paths end in `/v2`). v1 stays on chain at `g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7` as history. On v2, `Mint` takes a third argument, the number of units (`-args "freigeld" -args "" -args "100"`), and charges the current value with change refunded.
+> `onyx-1` runs **v2** at `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2` (paths end in `/v2`). v1 stays on chain at `g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7` as history. On v2, `Mint` takes a third argument, the number of units (`-args "freigeld" -args "" -args "100"`), and charges the current value with change refunded.
 
-## 1. Browse Live on Gnoweb (Zero Setup)
+## 0. Verify live onyx-1 in 10 seconds (no wallet or gno binary)
 
-Open the deployed realms directly in your browser (rendered natively on-chain, zero backend):
+```bash
+make verify
+# or directly:
+./scripts/verify_onyx_live.sh
+```
+
+This checks all three live v2 packages via `vm/qpkgmeta_json`, verifies the 3 deploy TXs and 4 lifecycle proof TXs (including event payouts and refunds), confirms all four vaults report `"solvent": true` and `>= 3` kiosk receipts via `:api/state`, and checks HTTP 200 on gnoweb and Vercel.
+
+## 1. Browse live on gnoweb (zero setup)
+
+Open the deployed realms directly in your browser (rendered natively on chain, zero backend):
 
 - **Vaults & Banknote Gallery**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2`
 - **Demurrage Series (`freigeld`)**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:s/freigeld`
@@ -14,19 +24,19 @@ Open the deployed realms directly in your browser (rendered natively on-chain, z
 - **Future Block Simulator (no gas)**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:sim/freigeld/100/2500`
 - **Tavern Kiosk (one-transaction checkout)**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2`
 
-## 2. Companion Explorer & Demurrage Scrubber (`web/`)
+## 2. Companion explorer and demurrage scrubber (`web/`)
 
-Open https://mintmark-app-seven.vercel.app, or serve `web/` locally:
+Open https://mintmark-app-seven.vercel.app (no login or wallet required to inspect vaults, scrub future blocks, or view kiosk receipts), or serve `web/` locally:
 
 ```bash
 python3 -m http.server 8080 --directory web
 ```
 
 - Queries `https://rpc.onyx.testnets.gno.land:443` directly via ABCI `vm/qrender` (`:api/state`).
-- Drag the **Simulated Block Height** slider to see exact `BigInt` holder payout vs. Commons Vault share update live.
-- Click **Connect Adena** to mint (`Mint` / `CoFundMint`, paid in `ugnot`) and to pay at the kiosk (**Pay with Adena** sends the notes with `Buy`). Every action also has a copyable `gnokey` command.
+- Drag the **Simulated Block Height** slider to see exact `BigInt` holder payout vs. already-decayed Commons share update live.
+- Click **Connect Adena** to mint (`Mint` / `CoFundMint`, paid in `ugnot`) or pay at the kiosk (`Buy`, paid in note denoms). End-to-end Adena signing has not yet been confirmed with a real wallet; every action also has a verified, copyable `gnokey` command.
 
-## 3. End-to-End 1-Tx Native Coin Flow via `gnokey`
+## 3. End-to-end 1-Tx native coin flow via `gnokey`
 
 Fund a testnet key from `https://faucet.gno.land` (`onyx-1`), then run:
 
@@ -60,10 +70,12 @@ gnokey maketx call -pkgpath "$KIOSK" -func Buy \
   -broadcast -chainid onyx-1 -remote "$REMOTE" <your-key>
 ```
 
-## 4. Run v2 Locally
+## 4. Run v2 locally
 
 ```bash
 export GNOROOT=<path to a gno v1.8.1 checkout>
+make test                                        # gno lint + 57 tests
+make bench                                       # live onyx-1 gas + 57 tests -> bench/results.json
 KEEP_NODE=1 ./scripts/verify_local_gnodev.sh     # deploys v2, seeds, checks, leaves gnodev up
 python3 -m http.server 8080 --directory web
 # open http://localhost:8080/?network=local  (the page finds mintmark/v2 automatically)

@@ -96,7 +96,7 @@ Deploys the three v2 packages to a fresh `gnodev`, seeds every mode and checks r
 
 Deployed and seeded on Dec 10, 2026 from `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2` (key `mintmark-deploy-2`) with `scripts/deploy_v2_newkey.sh`. onyx-1 parks new packages as inert until a package approver enables them; all three were live within about a minute, then the seed ran with `SEED_ONLY=1`. Issuer and patron are the same key; the shop payout is bound to `g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd`, the commons is `g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864`, the `mintmark/v2` realm address is `g17s7jujl8a5a6zlvhyyl6que3s5pja5rw03n4pj`, and the `mintmark_kiosk/v2` realm address is `g1eknpfmggls35nnxsjj4jf02du53qlspeucdgl7`.
 
-> Expand the Events tab on GnoScan to see note amounts and burn events — GnoScan's Send field omits note amounts, and `g17s7jujl8a5a6zlvhyyl6que3s5pja5rw03n4pj` is the `mintmark/v2` realm address where redeemed notes return to be burned via `RemoveCoin`.
+> Expand the Events tab on GnoScan to see note amounts and burn events, because GnoScan's Send field omits note amounts. `g17s7jujl8a5a6zlvhyyl6que3s5pja5rw03n4pj` is the `mintmark/v2` realm address where redeemed notes return to be burned via `RemoveCoin`.
 
 | Package | Height | Gas used | TX hash |
 | --- | ---: | ---: | --- |
@@ -109,25 +109,27 @@ Deployed and seeded on Dec 10, 2026 from `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8
 | 1 | `CreateSeries` grant (expiring) | `1745610` | `aLe2FtDXtUBe+eIXJu8ta9ed0USAuCQEd1eNjWfcfyI=` |
 | 2 | `CreateSeries` freigeld (demurrage, 60% floor) | `1745611` | `RnD5zucr5TA/OU1gPpEsV+OApnZFgnnS5cAgvJVMn1g=` |
 | 3 | `CreateSeries` brew (50:50 co-funded, merchant-only, 2 GNOT pool) | `1745612` | `HzoA1eNX7/+Zsz0o3u53Nx6fDuOKeIPLju7dhpX6v9c=` |
-| 4 | `AddMerchant` kiosk + bound payout, ×3 series | `1745613`–`1745615` | `twznOfP6egcEsWaZ0k6ZMHrZ5jHZObdh7AYlExlJFdk=`, `0X91Wqa2h9YJbHD+TEW8ke/w2nvhARTcNZ/9Cfi0B9k=`, `Wf8P3tXwkCRW/WQuDrspLH4dQhEtTiU5G9++HoNPwuI=` |
-| 5 | Kiosk `AddItem` ×4 | `1745616`–`1745619` | `Snnyv7VDULXu/T2hvNs498FOnPhoS3X/VJQaRnVJ3Gc=`, `NPoHabGBtG0HAgzXOrtU8fgf89KoYM+yx1SOqeBYtQE=`, `wnZkLz3KNU6tCncVtqKnQCHHhWbt727hL/+cAu8JTGw=`, `jdcPrz/3mmS578zqMxPUmFAg46biOJT0Dz8+6VVGAKg=` |
+| 4 | `AddMerchant` kiosk + bound payout, 3 series | `1745613` to `1745615` | `twznOfP6egcEsWaZ0k6ZMHrZ5jHZObdh7AYlExlJFdk=`, `0X91Wqa2h9YJbHD+TEW8ke/w2nvhARTcNZ/9Cfi0B9k=`, `Wf8P3tXwkCRW/WQuDrspLH4dQhEtTiU5G9++HoNPwuI=` |
+| 5 | Kiosk `AddItem` x4 | `1745616` to `1745619` | `Snnyv7VDULXu/T2hvNs498FOnPhoS3X/VJQaRnVJ3Gc=`, `NPoHabGBtG0HAgzXOrtU8fgf89KoYM+yx1SOqeBYtQE=`, `wnZkLz3KNU6tCncVtqKnQCHHhWbt727hL/+cAu8JTGw=`, `jdcPrz/3mmS578zqMxPUmFAg46biOJT0Dz8+6VVGAKg=` |
 | 6 | Mint 1,500 grant | `1745620` | `T/VGfqxngAN6IiG3rfuTbO67cWOg6w1+d/E6ehPnzJI=` |
 | 7 | Mint 1,000 freigeld | `1745621` | `CMfxppzk1BL2ZEWOutOc7zDGM3UjYoiR0K2xWPHSDDg=` |
 | 8 | `CoFundMint` 1,000 brew (500k paid + 500k from pool) | `1745622` | `19vMcpUfWdCNV7zeMeHGryFva5h2wSsHt09SJ2cqU9U=` |
-| 10 | Direct `Redeem` of merchant-only brew | — | **rejected** as expected: `series is merchant-only; redeem via allowlisted kiosk` |
+| 10 | Direct `Redeem` of merchant-only brew | n/a | **rejected** as expected: `series is merchant-only; redeem via allowlisted kiosk` |
 | 11 | Kiosk `Buy` Honey Mead with 500 brew (one TX, 500,000 ugnot to the bound payout) | `1745624` | `GCW4JvbQX0Wv7/G0AYb59hhQzX0AoECGiA0bpk8vLkI=` |
 | 12 | Kiosk `Buy` Commons Espresso with 250 freigeld | `1745625` | `uYFxg5F1yKOQWy+rwakvCyqRPuO86AhfJ5BSo702mso=` |
 | 13 | `CreateSeries` flash (demurrage, +20 blocks, 60% floor) | `1745626` | `VWeEclhdumr/FUBIdpzdEhC7bdWC77w4xBTWQZ6iJ4c=` |
 | 14 | Mint 500 flash at start (490,000 backing, 10,000 refunded) | `1745627` | `2j6XpKGi1WUVSf+AoGKb0qDfYkYfY6a5bjImTu5MjNQ=` |
 | 15 | Late mint 100 flash (78,000 backing, **22,000 refunded**; 100,000 accrued decay paid to the commons) | `1745637` | `TfKb021ffLCQLAA2ApdPKu84fCfDvjv+wEP2dle0780=` |
-| 16 | Redeem 200 flash mid-window | `1745638` | `becHXrpl7xbUWNtpCSoadbjL9I4chlZnUaGEtHkmeoM=` |
-| 17 | Issuer `ReclaimExpired(flash)` | — | **rejected** as expected: `demurrage series never close; holders can always redeem the floor` |
-| 18 | Redeem 100 flash after expiry, at the 60% floor | `1745648` | `DKjLMfRQjGGmHJ57ocS66ZKYgQpo45zndqn7gq5fF7U=` |
+| 16 | Redeem 200 flash mid-window (152,000 payout, 12,000 commons, rate 7600 bps) | `1745638` | `becHXrpl7xbUWNtpCSoadbjL9I4chlZnUaGEtHkmeoM=` |
+| 17 | Issuer `ReclaimExpired(flash)` | n/a | **rejected** as expected: `demurrage series never close; holders can always redeem the floor` |
+| 18 | Redeem 100 flash after expiry, at the 60% floor (60,000 payout, 64,000 commons) | `1745648` | `DKjLMfRQjGGmHJ57ocS66ZKYgQpo45zndqn7gq5fF7U=` |
+| 19 | Post-seed `TRY-IT.md` check: `CoFundMint` 500 brew (250k paid + 250k from pool) | `1745702` | `XXUJItPQSO5P8cMokeCtR4Ksg/HnczvZCN7VBUBSrew=` |
+| 20 | Post-seed `TRY-IT.md` check: Kiosk `Buy("mead")` receipt #3 (500 brew -> 500,000 ugnot) | `1745704` | `RvRJtJucdCU8gNIvkMgeot1ydT+jd6Kstyu+rH9sM/c=` |
 
-After the seed: the key holds `1500 grant, 750 freigeld, 500 brew, 300 flash` and `273,218,100 ugnot`; the commons holds `332,000 ugnot`; `:api/state` reports every series `"solvent":true`. Deploy plus seed took 26.8 GNOT from the key (300 → 273.2), including GNOT still locked in vaults or paid to the shop and commons.
+After the seed and `TRY-IT.md` check: the key holds `1500 grant, 750 freigeld, 500 brew, 300 flash` and `272,385,900 ugnot` (`273,218,100 ugnot` immediately after step 18); the commons address `g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864` holds `332,000 ugnot` (`176,000` from v2 `flash` + `156,000` from v1 `flash`); `mintmark_kiosk/v2` records 3 receipts totalling `1,250,000 ugnot`; `:api/state` reports every series `"solvent":true`. Deploy plus seed took 26.8 GNOT from the key (300 to 273.2), including GNOT still locked in vaults or paid to the shop and commons.
 
 ## 4. Wallet & Tooling Compatibility Notes
 
-- **`gnokey` CLI (`v1.8.1`)**: Full support for `-send "<N>/gno.land/r/<addr>/mintmark:<sym>"` across both `Redeem` and `mintmark_kiosk.Buy`, verified live on `onyx-1` in TXs #13, #14, and #17 above.
+- **`gnokey` CLI (`v1.8.1`)**: Full support for `-send "<N>/gno.land/r/<addr>/mintmark/v2:<sym>"` (and v1 paths) across both `Redeem` and `mintmark_kiosk.Buy`, verified live on `onyx-1` in v1 TXs #13, #14, #17 and v2 TXs #11, #12, #16, #18, #20 above.
 - **`gnoweb` `txlink.SetSend`**: Correctly URL-encodes and decodes `.send` with slash/colon realm denoms in the `$help` transaction builder.
 - **Adena Browser Extension**: The companion page sends `Mint` and `CoFundMint` (paid in `ugnot`) and kiosk `Buy` (paid in a note denom) through `window.adena.DoContract`. Neither has yet been signed end to end with a real wallet in our tests; the gnokey commands are verified. Custom realm-denom `-send` UI rendering varies by wallet version, so every Gnoweb detail page and the Companion SPA include copy-ready `gnokey` commands as a guaranteed fallback.

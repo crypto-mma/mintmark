@@ -12,12 +12,12 @@
     },
   };
 
-  // Fallback snapshot used only if the live RPC has not yet been seeded for a custom namespace.
+  // Fallback snapshot used only if the live RPC is unreachable.
   const DEMO_SNAPSHOT = {
     chainId: "onyx-1",
-    height: 1686000,
-    pkgPath: "gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark",
-    totals: { vaultUgnot: 4250000, commonsPaidUgnot: 75, kioskSettledUgnot: 749925 },
+    height: 1752198,
+    pkgPath: "gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2",
+    totals: { vaultUgnot: 4180000, commonsPaidUgnot: 176000, kioskSettledUgnot: 1250000 },
     series: [
       {
         symbol: "freigeld",
@@ -25,26 +25,26 @@
         mode: 2,
         modeName: "demurrage",
         modeLabel: "Gesell Demurrage",
-        denom: "/gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:freigeld",
-        issuer: "g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7",
-        subAddr: "isolated-sub-vault",
-        commonsAddr: "g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7",
+        denom: "/gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:freigeld",
+        issuer: "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2",
+        subAddr: "g1d5vezr6kuap6xfddwvxd4y2z79zw3aze3nlavx",
+        commonsAddr: "g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864",
         backingPerUnit: 1000,
-        startHeight: 1685900,
-        expiryHeight: 1705900,
+        startHeight: 1745611,
+        expiryHeight: 2245611,
         floorBps: 6000,
         matchBps: 0,
         merchantOnly: false,
         maxSupply: 100000,
         liveSupply: 750,
         vaultUgnot: 750000,
-        liabilityUgnot: 750000,
+        liabilityUgnot: 746100,
         matchPoolUgnot: 0,
-        currentRateBps: 9980,
+        currentRateBps: 9948,
         expired: false,
         reclaimed: false,
-        totalCommonsPaid: 75,
-        totalKioskSettled: 249925,
+        totalCommonsPaid: 0,
+        totalKioskSettled: 250000,
         solvent: true,
         merchants: [],
       },
@@ -54,26 +54,26 @@
         mode: 3,
         modeName: "cofunded",
         modeLabel: "Co-Funded Merchant",
-        denom: "/gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:brew",
-        issuer: "g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7",
-        subAddr: "isolated-sub-vault",
-        commonsAddr: "g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7",
+        denom: "/gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:brew",
+        issuer: "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2",
+        subAddr: "g1ka7wsx50ew29mf9xf34w7jj2uyc2yypqavnp0z",
+        commonsAddr: "g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864",
         backingPerUnit: 1000,
-        startHeight: 1685900,
+        startHeight: 1745612,
         expiryHeight: 0,
         floorBps: 0,
         matchBps: 5000,
         merchantOnly: true,
         maxSupply: 100000,
         liveSupply: 500,
-        vaultUgnot: 2000000,
+        vaultUgnot: 1750000,
         liabilityUgnot: 500000,
-        matchPoolUgnot: 1500000,
+        matchPoolUgnot: 1250000,
         currentRateBps: 10000,
         expired: false,
         reclaimed: false,
         totalCommonsPaid: 0,
-        totalKioskSettled: 500000,
+        totalKioskSettled: 1000000,
         solvent: true,
         merchants: [],
       },
@@ -83,13 +83,13 @@
         mode: 1,
         modeName: "expiring",
         modeLabel: "Expiring Grant",
-        denom: "/gno.land/r/g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7/mintmark:grant",
-        issuer: "g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7",
-        subAddr: "isolated-sub-vault",
-        commonsAddr: "g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7",
+        denom: "/gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:grant",
+        issuer: "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2",
+        subAddr: "g1uslrfh0f26zufez8dzj33dd9uwqr955hwcekzv",
+        commonsAddr: "g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864",
         backingPerUnit: 1000,
-        startHeight: 1685900,
-        expiryHeight: 1735900,
+        startHeight: 1745610,
+        expiryHeight: 2445610,
         floorBps: 0,
         matchBps: 0,
         merchantOnly: false,
@@ -311,12 +311,18 @@
       ? `Block #${fmtInt(simHeight)}: Holder ${fmtBps(q.rateBps)} | Commons ${q.expired ? "Reclaim Split" : fmtBps(10000n - q.rateBps)}`
       : s.mode === 3
       ? `Block #${fmtInt(simHeight)}: Holder ${fmtBps(q.rateBps)} | Merchant-Only Settlement`
-      : `Block #${fmtInt(simHeight)}: Holder ${fmtBps(q.rateBps)}${q.expired ? " (Expired — Issuer Reclaimable)" : " until Expiry"}`;
+      : `Block #${fmtInt(simHeight)}: Holder ${fmtBps(q.rateBps)}${q.expired ? " (Expired, issuer reclaimable)" : " until Expiry"}`;
+
+    const chartTitle = isDem
+      ? `GESELL DEMURRAGE: 100% -> ${fmtBps(floorBps)} FLOOR`
+      : s.expiryHeight === 0
+      ? `${escXML(s.modeLabel.toUpperCase())}: 100% FLAT (PERPETUAL)`
+      : `${escXML(s.modeLabel.toUpperCase())}: 100% FLAT UNTIL EXPIRY`;
 
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 670 215">
       <style>text{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}</style>
       <rect x="0" y="0" width="670" height="215" rx="10" fill="#0f172a"/>
-      <text x="20" y="26" fill="#f8fafc" style="font-size:12px;font-weight:700">${isDem ? `GESELL DEMURRAGE: 100% -> ${fmtBps(floorBps)} FLOOR` : `${escXML(s.modeLabel.toUpperCase())}: 100% FLAT UNTIL EXPIRY`}</text>
+      <text x="20" y="26" fill="#f8fafc" style="font-size:12px;font-weight:700">${chartTitle}</text>
       <rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#1e293b" stroke="#334155"/>
       ${isDem ? `<polygon points="${x0},${y0} ${x0 + w},${y0} ${x0 + w},${floorY}" fill="#d97706" opacity="0.30"/>` : ""}
       <polygon points="${x0},${y0} ${x0 + w},${floorY} ${x0 + w},${y0 + h} ${x0},${y0 + h}" fill="#10b981" opacity="0.22"/>
@@ -440,18 +446,33 @@
     const pkg = state.mmPkg;
     const unitsBig = BigInt(Math.max(1, Math.floor(state.simUnits)));
     const backingBig = BigInt(s.backingPerUnit);
+    const mintClosed = s.reclaimed || (s.expiryHeight > 0 && mm.height >= s.expiryHeight);
+    const mintBtn = $("adenaMintBtn");
     let cli = "";
-    if (s.mode === 3) {
+    if (mintClosed) {
+      mintBtn.disabled = true;
+      if (state.isV2 && s.mode === 2 && !s.reclaimed) {
+        mintBtn.textContent = "Minting closed (at floor)";
+        cli = `# Minting closed after ExpiryHeight; holders can still redeem at the ${fmtBps(s.floorBps)} floor forever:\ngnokey maketx call -pkgpath "${pkg}" -func Redeem -args "${s.symbol}" -send "${unitsBig.toString()}${s.denom}" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
+      } else {
+        mintBtn.textContent = s.reclaimed ? "Series reclaimed" : "Series expired";
+        cli = s.reclaimed
+          ? `# Series ${s.symbol} has been reclaimed.`
+          : `# Series ${s.symbol} has expired; issuer can reclaim unspent backing:\ngnokey maketx call -pkgpath "${pkg}" -func ReclaimExpired -args "${s.symbol}" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <issuer-key>`;
+      }
+    } else if (s.mode === 3) {
+      mintBtn.disabled = false;
       const unitSponsor = (backingBig * BigInt(s.matchBps)) / 10000n;
       const unitUser = backingBig - unitSponsor;
       const pay = unitUser * unitsBig;
       cli = `gnokey maketx call -pkgpath "${pkg}" -func CoFundMint -args "${s.symbol}" -args "" -send ${pay.toString()}ugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
-      $("adenaMintBtn").textContent = `Co-Fund Mint ${state.simUnits} ${s.symbol} via Adena`;
+      mintBtn.textContent = `Co-Fund Mint ${state.simUnits} ${s.symbol} via Adena`;
     } else {
+      mintBtn.disabled = false;
       const pay = mintCostBigInt(s, state.simUnits, state.simHeight);
       const unitsArg = state.isV2 ? ` -args "${unitsBig.toString()}"` : "";
       cli = `gnokey maketx call -pkgpath "${pkg}" -func Mint -args "${s.symbol}" -args ""${unitsArg} -send ${pay.toString()}ugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>\n# Redeem notes for GNOT directly (one transaction, no approve):\ngnokey maketx call -pkgpath "${pkg}" -func Redeem -args "${s.symbol}" -send "${unitsBig.toString()}${s.denom}" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
-      $("adenaMintBtn").textContent = `Mint ${state.simUnits} ${s.symbol} via Adena`;
+      mintBtn.textContent = `Mint ${state.simUnits} ${s.symbol} via Adena`;
     }
     $("cliSnippet").querySelector("code").textContent = cli;
   }
@@ -474,7 +495,7 @@
       const cost = cs.mode === 3 ? (bpu - (bpu * BigInt(cs.matchBps)) / 10000n) * units : mintCostBigInt(cs, cheapest.priceUnits, state.mmData.height);
       const sponsor = cs.mode === 3 ? ` A sponsor pays ${cs.matchBps / 100}% of the backing, so you pay ${fmtInt(cost)} ugnot.` : ` It costs ${fmtInt(cost)} ugnot.`;
       $("tourStep1").innerHTML = `<strong>Get notes.</strong> Select <em>${escXML(cs.symbol)}</em>, set ${fmtInt(cheapest.priceUnits)} units and press <em>Mint via Adena</em>.${sponsor}`;
-      $("tourStep2").innerHTML = `<strong>Spend them.</strong> In the kiosk, press <em>Pay ${fmtInt(cheapest.priceUnits)} ${escXML(cheapest.symbol)} with Adena</em> on “${escXML(cheapest.name)}”. One transaction: your notes burn and the shop receives ${fmtInt(cheapest.holderOut)} ugnot.`;
+      $("tourStep2").innerHTML = `<strong>Spend them.</strong> In the kiosk, press <em>Pay ${fmtInt(cheapest.priceUnits)} ${escXML(cheapest.symbol)} with Adena</em> on "${escXML(cheapest.name)}". One transaction: your notes burn and the shop receives ${fmtInt(cheapest.holderOut)} ugnot.`;
     }
 
     menuEl.innerHTML = kk.items
@@ -495,7 +516,7 @@
           <p>${escXML(it.description)}</p>
           <div class="kiosk-price">${fmtInt(it.priceUnits)} ${escXML(it.symbol)} &rarr; ${fmtInt(it.holderOut)} ugnot</div>
           ${cofundLine}
-          <div class="kiosk-meta">Rate: ${fmtBps(it.rateBps)}${it.commonsOut > 0 ? ` | Commons +${fmtInt(it.commonsOut)} ugnot` : ""} | Sales: ${it.salesCount}</div>
+          <div class="kiosk-meta">Rate: ${fmtBps(it.rateBps)}${it.commonsOut > 0 ? ` | Already decayed: ${fmtInt(it.commonsOut)} ugnot` : ""} | Sales: ${it.salesCount}</div>
           <div class="kiosk-actions">
             <button class="btn btn-primary btn-small pay-kiosk-btn" data-item="${escXML(it.id)}" data-send="${escXML(sendVal)}" type="button">Pay ${fmtInt(it.priceUnits)} ${escXML(it.symbol)} with Adena</button>
             <button class="btn btn-secondary btn-small copy-kiosk-btn" data-cmd="${escXML(cliCmd)}" type="button">Copy gnokey command</button>
@@ -576,9 +597,9 @@
       $("rpcStatus").innerHTML = `Live <span class="nowrap">${escXML(mmData.chainId)}</span> &middot; Block #${fmtInt(mmData.height)} &middot; ${mmData.series.length} series read from ${escXML(state.mmPkg.replace(/^gno\.land\/r\/g1[0-9a-z]+\//, ""))}`;
       if (state.adenaAddr) loadBalances();
     } catch (err) {
-      state.mmPkg = `gno.land/r/${state.deployAddr}/mintmark`;
-      state.kkPkg = `gno.land/r/${state.deployAddr}/mintmark_kiosk`;
-      state.isV2 = false;
+      state.mmPkg = `gno.land/r/${state.deployAddr}/mintmark/v2`;
+      state.kkPkg = `gno.land/r/${state.deployAddr}/mintmark_kiosk/v2`;
+      state.isV2 = true;
       state.mmData = DEMO_SNAPSHOT;
       state.kioskData = null;
       $("rpcDot").className = "dot dot-warn";
@@ -657,8 +678,12 @@
   async function executeAdenaMint() {
     const s = selectedSeries();
     if (!s) return;
+    if (s.reclaimed || (s.expiryHeight > 0 && (state.mmData?.height || 0) >= s.expiryHeight)) {
+      $("adenaNotice").textContent = "Minting is closed for this series.";
+      return;
+    }
     if (!window.adena) {
-      $("adenaNotice").textContent = "Adena extension not installed — copy the gnokey CLI command above for instant execution.";
+      $("adenaNotice").textContent = "Adena extension not installed. Copy the gnokey CLI command above for instant execution.";
       return;
     }
     if (!state.adenaAddr) await connectAdena();

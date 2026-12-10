@@ -38,7 +38,7 @@ type Series struct {
 	TotalCommonsPaid  int64
 	Reclaimed         bool
 	ReclaimedUgnot    int64
-	Merchants         *avl.Tree // string(addr) -> bool
+	Merchants         *avl.Tree // string(merchantRealmAddr) -> address (payoutAddr)
 }
 
 // Activity records a bounded audit trail of recent protocol actions.
