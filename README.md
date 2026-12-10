@@ -6,6 +6,7 @@ Prepaid community vouchers on Gno.land. An issuer locks GNOT in a vault and gets
 **Live realm (gnoweb):** https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2
 **Live kiosk (gnoweb):** https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2
 **Code:** https://github.com/crypto-mma/mintmark
+**Demo video (1:45 1080p YouTube demo with English narration, calm BGM, and captions):** https://youtu.be/pWtjB4459ME
 
 ## For judges: three links, two minutes
 
@@ -23,7 +24,7 @@ Gnome Tavern evaluates submissions on four weighted criteria. Every row maps one
 | **Technical quality (40%)** | Correct, clear code that works as described in the deployment. | 3 live v2 packages on `onyx-1` (blocks `1745579`, `1745581`, `1745582`), 4 lifecycle proof TXs below, pinned Gno API lines below, 57 passing `gno test` functions (16 `banknote`, 31 `mintmark` including 13 security tests, 10 `mintmark_kiosk`), `gno lint` clean, `make verify` and `make bench` ([bench/results.json](bench/results.json)). |
 | **User appeal (20%)** | Something people would want to use or share, with a clear and polished experience. | Zero-login companion app ([mintmark-app-seven.vercel.app](https://mintmark-app-seven.vercel.app)) reading `onyx-1` directly over ABCI `vm/qrender`, interactive `BigInt` demurrage slider, live gnoweb kiosk (`mintmark_kiosk/v2`) with receipts, copyable `gnokey` commands, and Adena mint/buy hooks. |
 | **Creativity (20%)** | An original idea, or a fresh take on what can be built on Gno.land. | Three monetary rules (`Expiring`, `Demurrage` with a permanent floor and automatic commons sweep, `Co-Funded` with merchant-only settlement) issued as native bank coins (`BankerTypeRealmIssue`), isolated in `cur.Sub` sub-account vaults, and settled in 1 transaction via `BankerTypeOriginSend` (zero `approve()`). |
-| **Docs & demo (20%)** | A clear README and a demo that clearly shows what the product does. | Plain-language README, 60-second [docs/TRY-IT.md](docs/TRY-IT.md), [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md), [bench/README.md](bench/README.md), live `onyx-1` screenshots below, transparent development history, honest limits, and the 1:45 v3 demo cut showing live kiosk receipts at 0:03 ([docs/VIDEO_FIRST_30S.md](docs/VIDEO_FIRST_30S.md)). |
+| **Docs & demo (20%)** | A clear README and a demo that clearly shows what the product does. | Plain-language README, 60-second [docs/TRY-IT.md](docs/TRY-IT.md), [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md), [bench/README.md](bench/README.md), live `onyx-1` screenshots below, transparent development history, honest limits, and the [1:45 1080p YouTube demo with English narration, calm BGM, and captions](https://youtu.be/pWtjB4459ME) showing live kiosk receipts at 0:03 ([docs/VIDEO_FIRST_30S.md](docs/VIDEO_FIRST_30S.md)). |
 
 ## How Gno.land is used
 

@@ -1,6 +1,6 @@
 # DoraHacks BUIDL submission draft: MintMark
 
-Paste-ready text for the BUIDL form. Replace `<INSERT_FINAL_YOUTUBE_URL>` after uploading `mintmark-final-v3-1080p.mp4` (1:45, burned-in English captions; caption text in `mintmark-final-v3-1080p.en.srt`, 16 cues).
+Paste-ready text for the BUIDL form. Demo video is live at https://youtu.be/pWtjB4459ME (1:45 1080p YouTube demo with English narration, calm BGM, and captions; caption text in `mintmark-final-v3-1080p.en.srt`, 16 cues).
 
 ## Title
 MintMark
@@ -17,7 +17,7 @@ Payments / Public goods
 - Realm on onyx-1 (gnoweb): https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2
 - Kiosk on onyx-1: https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2
 - Live JSON state: https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:api/state
-- Demo video: `<INSERT_FINAL_YOUTUBE_URL>` (1:45 / 104.8 s, burned-in English captions, no voice; the opening 2.9 s is a labelled AI-generated illustration (Veo 3.1), and the live onyx-1 kiosk appears at 0:03.)
+- Demo video: https://youtu.be/pWtjB4459ME (1:45 1080p YouTube demo with English narration, calm BGM, and captions; the opening 2.9 s is a labelled AI-generated illustration (Veo 3.1), and the live onyx-1 kiosk appears at 0:03.)
 - Thumbnail / cover image: `thumbnail-1920x1080.png` (16:9, live `brew` banknote from the companion page; 720p copy: `thumbnail-1280x720.png`)
 
 ### Key v2 transactions on GnoScan (`onyx-1`)

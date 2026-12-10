@@ -1,6 +1,6 @@
 # MintMark: final demo video script (`mintmark-final-v3-1080p.mp4`, 1:45)
 
-Current cut ready for upload: **`mintmark-final-v3-1080p.mp4`** (`1:45` / `104.8 s`, `1920x1080`, `30 fps`, H.264, silent AAC track, English captions burned in, no voice, no music; SRT in `mintmark-final-v3-1080p.en.srt`, 16 cues). v3 shortens the opening AI hook from `7.8 s` to `2.9 s` so the live kiosk appears at `0:03`. The earlier `1:50` cut (`mintmark-final-1080p-nocaps.mp4` + `mintmark-final-1080p.en.srt`) stays available if a caption-free base is needed; there is no caption-free v3 render yet.
+Published demo: **https://youtu.be/pWtjB4459ME** (1:45 1080p YouTube demo with English narration, calm BGM, and captions; `104.8 s`, `1920x1080`, `30 fps`, H.264, SRT in `mintmark-final-v3-1080p.en.srt`, 16 cues). v3 shortens the opening AI hook from `7.8 s` to `2.9 s` so the live kiosk appears at `0:03`. The earlier `1:50` cut (`mintmark-final-1080p-nocaps.mp4` + `mintmark-final-1080p.en.srt`) stays available if a caption-free base is needed.
 
 - **Recorded:** `2026-12-10 05:17 UTC` on live `onyx-1` (gnoweb, GnoScan, and the companion page at https://mintmark-app-seven.vercel.app).
 - **Transactions shown (from the 2026-12-10 seed run, no new TX signed):**
@@ -23,6 +23,6 @@ See [VIDEO_FIRST_30S.md](VIDEO_FIRST_30S.md) for the opening 30-second breakdown
 
 ---
 
-### Future optional narrated cut (2:45, not used for submission)
+### Earlier 2:45 draft (not used for submission)
 
-This file originally drafted a 2:45 (165 s) narrated cut with a live Adena payment and terminal test run (`gno test` 57 PASS + `verify_local_gnodev.sh`). The v3 cut (`1:45`) supersedes that draft using existing `onyx-1` seed transactions, recorded at `1440x810` DPR `8/3` so gnoweb block numbers do not wrap. If a narrated version is recorded later, start from `mintmark-final-1080p-nocaps.mp4` or re-render a caption-free v3 cut, or re-record the kiosk segment after signing a live `Buy("water")` transaction.
+This file originally drafted a 2:45 (165 s) cut with a live Adena payment and terminal test run (`gno test` 57 PASS + `verify_local_gnodev.sh`). The published v3 cut (https://youtu.be/pWtjB4459ME, 1:45 1080p YouTube demo with English narration, calm BGM, and captions) supersedes that draft using existing `onyx-1` seed transactions, recorded at `1440x810` DPR `8/3` so gnoweb block numbers do not wrap.

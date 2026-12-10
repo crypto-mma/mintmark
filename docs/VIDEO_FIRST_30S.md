@@ -4,7 +4,7 @@ The opening shows money moving before explaining architecture. Every product fra
 
 Recording specs:
 
-- `1920x1080`, `30 fps`, H.264 video with silent AAC audio, English captions burned in (no voice). v3 captions are also in `mintmark-final-v3-1080p.en.srt` (16 cues); there is no caption-free v3 render yet.
+- Published at https://youtu.be/pWtjB4459ME (1:45 1080p YouTube demo with English narration, calm BGM, and captions; `1920x1080`, `30 fps`, H.264; captions in `mintmark-final-v3-1080p.en.srt`, 16 cues).
 - Live pages captured at `1440x810` DPR `8/3` (`3840x2160` source frames) so gnoweb receipt block numbers stay on one line and zoom callouts stay sharp.
 - Every live frame is badged with the source and UTC timestamp; the `0:00` to `0:02.9` hook is explicitly labelled as AI-generated (Veo 3.1).
 
@@ -20,4 +20,4 @@ Notes:
 
 - Every number in the captions is asserted directly against the live page text logged during recording.
 - Expand the **Events** tab on GnoScan to see note amounts and burn events, because GnoScan's Send field omits note amounts. `g17s7jujl8a5a6zlvhyyl6que3s5pja5rw03n4pj` is the `mintmark/v2` realm address.
-- **Note on the earlier draft:** An earlier draft planned a fresh live `Buy("water")` (`10 brew` to `10,000 ugnot`) transaction. The v3 cut keeps the same "money moves first, only what is on screen" rule using the already-confirmed block `1745624` seed purchase so no extra testnet transaction was needed; if a live narrated take is recorded later, run `Buy("water")` first and re-record the kiosk segment.
+- **Note on the earlier draft:** An earlier draft planned a fresh live `Buy("water")` (`10 brew` to `10,000 ugnot`) transaction. The published v3 cut (https://youtu.be/pWtjB4459ME) keeps the same "money moves first, only what is on screen" rule using the already-confirmed block `1745624` seed purchase so no extra testnet transaction was needed.
