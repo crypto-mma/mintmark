@@ -64,7 +64,7 @@ Deploys the three v2 packages to a fresh `gnodev`, seeds every mode and checks r
 
 | # | Action | Block | Gas Used | Storage Fee | TX Hash (Base64 SHA-256) | Verified On-Chain Outcome |
 | ---: | --- | ---: | ---: | ---: | --- | --- |
-| 1 | `MsgSend` fund patron (`15 GNOT`) | `1715416` | `1,238,065` | — | `HIT6cbcUdrfZCScbWGqt0eJXuvemM+t+Gu5ak8qSGGg=` | `g1az8y...` funded with `15,000,000 ugnot` |
+| 1 | `MsgSend` fund patron (`15 GNOT`) | `1715416` | `1,238,065` | n/a | `HIT6cbcUdrfZCScbWGqt0eJXuvemM+t+Gu5ak8qSGGg=` | `g1az8y...` funded with `15,000,000 ugnot` |
 | 2 | `CreateSeries("grant")` | `1715425` | `7,366,322` | `596,300 ugnot` | `bm6nDwYPYji9vHQF0enubWrEPBbyNDW9gnRL3+UGsbg=` | Expiring grant series (+700,000 blocks) |
 | 3 | `CreateSeries("freigeld")` | `1715426` | `7,922,979` | `632,400 ugnot` | `vP8ca1La8OfAxIhmhL+nESbyE1PVZ+843Bvog5tz76M=` | Gesell demurrage series (+500,000 blocks, 60% floor) |
 | 4 | `CreateSeries("brew")` + `2 GNOT` pool | `1715427` | `10,327,492` | `632,600 ugnot` | `IPBPL06jh0EA+dA+RnfKSwVgMS/9av9wMcYWdLjDRVE=` | 50:50 Co-Funded `MerchantOnly` + `2,000,000 ugnot` match pool |
@@ -75,7 +75,7 @@ Deploys the three v2 packages to a fresh `gnodev`, seeds every mode and checks r
 | 9 | Patron `Mint("grant", 1500)` | `1715440` | `10,389,068` | `120,700 ugnot` | `tVKl7TIJ8LZEUh5HExZAw9yBAfdRMW23xz5UfsUhjTg=` | `1,500,000 ugnot` locked in `cur.Sub("s/grant")` |
 | 10 | Patron `Mint("freigeld", 1000)` | `1715442` | `10,709,910` | `121,000 ugnot` | `/bWFB4Dxje1X7ZeHh6+zGdAELU5xa/4aEzqhFX0EXL4=` | `1,000,000 ugnot` locked in `cur.Sub("s/freigeld")` |
 | 11 | Patron `CoFundMint("brew", 1000)` | `1715444` | `11,401,668` | `119,300 ugnot` | `JQm6diRuuOUOStp48RE17u9pkXXfZ8A56dU09JjWF9E=` | Patron paid `500,000` + sponsor matched `500,000` -> `1,000 brew` |
-| 12 | Anti-arbitrage check: EOA `Redeem("brew")` | — | — | — | _(aborted in CheckTx)_ | VM panic: `series is merchant-only; redeem via allowlisted kiosk` |
+| 12 | Anti-arbitrage check: EOA `Redeem("brew")` | n/a | n/a | n/a | _(aborted in CheckTx)_ | VM panic: `series is merchant-only; redeem via allowlisted kiosk` |
 | 13 | **1-Tx Kiosk `Buy("mead")` (`500 brew`)** | `1715447` | `15,840,983` | `292,700 ugnot` | `FlwiQLX3aru0PueeyHdW44SjwkhmRfJ5AKjH13OJ6Ls=` | **Zero `approve()`**: `500 brew` burned, `500,000 ugnot` settled instantly to merchant (`receipt #1`) |
 | 14 | **1-Tx Kiosk `Buy("coffee")` (`250 freigeld`)** | `1715449` | `15,576,350` | `266,500 ugnot` | `LQHk81KvJY/X+4sAU1Q5mFeQQ+A3eYw8Rxb5bgTekWI=` | **Zero `approve()`**: `250 freigeld` burned, `250,000 ugnot` settled (`receipt #2`) |
 | 15 | `CreateSeries("flash")` (+20 blk proof) | `1715456` | `10,184,966` | `634,900 ugnot` | `5hiKJMFalsSpjnA7uSa5aYSQzAjBhfD6PLY9OOFz0/A=` | Short-lived demurrage proof (`#1,715,456` -> `#1,715,476`) |
