@@ -76,9 +76,14 @@ An independent review of v1 found real problems. v2 fixes them; all fixes have r
 - The companion page defaults to the v2 namespace, tries `/v2` first and falls back to v1, so it works with either.
 - onyx-1 parks new packages as inert until a package approver enables them (about a minute here), so `deploy_v2_newkey.sh` deploys first and `SEED_ONLY=1` seeds once the packages are live.
 
-### Built during the hackathon
+## Development history
 
-Everything in this repo was written during the Gnome Tavern Hackathon (Nov 23 – Dec 18, 2026 KST). The first commit is from Dec 7, 2026; the full history is in `git log`.
+- **Dates.** The Gnome Tavern Hackathon runs Nov 23 – Dec 18, 2026 (KST). Every commit in this repo is from Dec 7, 2026 or later. The first commit is an empty one on Dec 7 at 17:28 KST; `git log` has the full list.
+- **Why the first code commit is large.** `ce9b6da` (Dec 7, 17:55 KST) adds about 5,800 lines at once: the three Gno packages, 44 tests, the companion page, the deploy and seed scripts, and the first docs. The idea was chosen on Dec 7, and the code was written that day in a local working copy with AI coding assistants. It was reviewed and tested there, then pushed as one snapshot instead of many small commits. Everything after it is in small commits:
+  - Dec 7: fixes from a pre-deploy security review, with regression tests.
+  - Dec 9: v1 deployed on onyx-1. The v2 fixes followed: fair demurrage pricing, a floor that stays redeemable, and issuer-bound payouts.
+  - Dec 10: v2 deployed and seeded on onyx-1. Then docs, screenshots and the video.
+- **No earlier code.** Nothing here comes from an earlier project of ours, and no template was used. The only code we did not write is the Gno standard library and packages already on chain (`chain/*`, `gno.land/p/nt/*`, `gno.land/p/moul/*`), which we import and do not copy.
 
 ## Architecture
 
