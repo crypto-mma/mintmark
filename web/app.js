@@ -1,23 +1,34 @@
 (() => {
+  const DEFAULT_V2_ADDR = "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2";
+  const RPC_TIMEOUT_MS = 6000;
+  const SNAPSHOT_TIMESTAMP = "2026-12-10 15:26 UTC";
+
   const NETWORKS = {
     onyx: {
       chainId: "onyx-1",
       rpc: "https://rpc.onyx.testnets.gno.land:443",
       gnoweb: "https://onyx.testnets.gno.land",
+      gnoscan: "https://gnoscan.io",
     },
     local: {
       chainId: "dev",
       rpc: "http://127.0.0.1:26657",
       gnoweb: "http://127.0.0.1:8888",
+      gnoscan: "https://gnoscan.io",
     },
   };
 
-  // Fallback snapshot used only if the live RPC is unreachable.
-  const DEMO_SNAPSHOT = {
+  // Verified onyx-1 v2 on-chain state (queried at block #1,760,791 after live Chrome Adena TXs).
+  // Rendered immediately at 0ms while live RPC refreshes in the background.
+  const VERIFIED_MM_SNAPSHOT = {
     chainId: "onyx-1",
-    height: 1752198,
-    pkgPath: "gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2",
-    totals: { vaultUgnot: 4180000, commonsPaidUgnot: 176000, kioskSettledUgnot: 1250000 },
+    height: 1760791,
+    pkgPath: `gno.land/r/${DEFAULT_V2_ADDR}/mintmark/v2`,
+    totals: {
+      vaultUgnot: 4419970,
+      commonsPaidUgnot: 184850,
+      kioskSettledUgnot: 1250000,
+    },
     series: [
       {
         symbol: "freigeld",
@@ -25,8 +36,8 @@
         mode: 2,
         modeName: "demurrage",
         modeLabel: "Gesell Demurrage",
-        denom: "/gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:freigeld",
-        issuer: "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2",
+        denom: `/gno.land/r/${DEFAULT_V2_ADDR}/mintmark/v2:freigeld`,
+        issuer: DEFAULT_V2_ADDR,
         subAddr: "g1d5vezr6kuap6xfddwvxd4y2z79zw3aze3nlavx",
         commonsAddr: "g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864",
         backingPerUnit: 1000,
@@ -36,17 +47,18 @@
         matchBps: 0,
         merchantOnly: false,
         maxSupply: 100000,
-        liveSupply: 750,
-        vaultUgnot: 750000,
-        liabilityUgnot: 746100,
+        liveSupply: 850,
+        vaultUgnot: 839970,
+        liabilityUgnot: 839715,
         matchPoolUgnot: 0,
-        currentRateBps: 9948,
+        currentRateBps: 9879,
         expired: false,
         reclaimed: false,
-        totalCommonsPaid: 0,
+        closed: false,
+        totalCommonsPaid: 8850,
         totalKioskSettled: 250000,
         solvent: true,
-        merchants: [],
+        merchants: ["g1eknpfmggls35nnxsjj4jf02du53qlspeucdgl7"],
       },
       {
         symbol: "brew",
@@ -54,8 +66,8 @@
         mode: 3,
         modeName: "cofunded",
         modeLabel: "Co-Funded Merchant",
-        denom: "/gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:brew",
-        issuer: "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2",
+        denom: `/gno.land/r/${DEFAULT_V2_ADDR}/mintmark/v2:brew`,
+        issuer: DEFAULT_V2_ADDR,
         subAddr: "g1ka7wsx50ew29mf9xf34w7jj2uyc2yypqavnp0z",
         commonsAddr: "g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864",
         backingPerUnit: 1000,
@@ -65,17 +77,18 @@
         matchBps: 5000,
         merchantOnly: true,
         maxSupply: 100000,
-        liveSupply: 500,
-        vaultUgnot: 1750000,
-        liabilityUgnot: 500000,
-        matchPoolUgnot: 1250000,
+        liveSupply: 600,
+        vaultUgnot: 1800000,
+        liabilityUgnot: 600000,
+        matchPoolUgnot: 1200000,
         currentRateBps: 10000,
         expired: false,
         reclaimed: false,
+        closed: false,
         totalCommonsPaid: 0,
         totalKioskSettled: 1000000,
         solvent: true,
-        merchants: [],
+        merchants: ["g1eknpfmggls35nnxsjj4jf02du53qlspeucdgl7"],
       },
       {
         symbol: "grant",
@@ -83,8 +96,8 @@
         mode: 1,
         modeName: "expiring",
         modeLabel: "Expiring Grant",
-        denom: "/gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:grant",
-        issuer: "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2",
+        denom: `/gno.land/r/${DEFAULT_V2_ADDR}/mintmark/v2:grant`,
+        issuer: DEFAULT_V2_ADDR,
         subAddr: "g1uslrfh0f26zufez8dzj33dd9uwqr955hwcekzv",
         commonsAddr: "g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864",
         backingPerUnit: 1000,
@@ -94,14 +107,45 @@
         matchBps: 0,
         merchantOnly: false,
         maxSupply: 100000,
-        liveSupply: 1500,
-        vaultUgnot: 1500000,
-        liabilityUgnot: 1500000,
+        liveSupply: 1600,
+        vaultUgnot: 1600000,
+        liabilityUgnot: 1600000,
         matchPoolUgnot: 0,
         currentRateBps: 10000,
         expired: false,
         reclaimed: false,
+        closed: false,
         totalCommonsPaid: 0,
+        totalKioskSettled: 0,
+        solvent: true,
+        merchants: ["g1eknpfmggls35nnxsjj4jf02du53qlspeucdgl7"],
+      },
+      {
+        symbol: "flash",
+        title: "Flash Demurrage Proof",
+        mode: 2,
+        modeName: "demurrage",
+        modeLabel: "Gesell Demurrage",
+        denom: `/gno.land/r/${DEFAULT_V2_ADDR}/mintmark/v2:flash`,
+        issuer: DEFAULT_V2_ADDR,
+        subAddr: "g1fu6q9y9jlhxvdh0xfr7454unmtns6u0fwhuqgl",
+        commonsAddr: "g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864",
+        backingPerUnit: 1000,
+        startHeight: 1745626,
+        expiryHeight: 1745646,
+        floorBps: 6000,
+        matchBps: 0,
+        merchantOnly: false,
+        maxSupply: 10000,
+        liveSupply: 300,
+        vaultUgnot: 180000,
+        liabilityUgnot: 180000,
+        matchPoolUgnot: 0,
+        currentRateBps: 6000,
+        expired: false,
+        reclaimed: false,
+        closed: false,
+        totalCommonsPaid: 176000,
         totalKioskSettled: 0,
         solvent: true,
         merchants: [],
@@ -109,27 +153,185 @@
     ],
   };
 
+  const VERIFIED_KIOSK_SNAPSHOT = {
+    kioskAddr: "g1eknpfmggls35nnxsjj4jf02du53qlspeucdgl7",
+    pkgPath: `gno.land/r/${DEFAULT_V2_ADDR}/mintmark_kiosk/v2`,
+    receiptCount: 3,
+    totalSettledUgnot: 1250000,
+    items: [
+      {
+        id: "mead",
+        name: "Honey Mead",
+        description: "Spiced tavern honey mead, half paid by the sponsor via brew notes",
+        symbol: "brew",
+        denom: `/gno.land/r/${DEFAULT_V2_ADDR}/mintmark/v2:brew`,
+        priceUnits: 500,
+        merchant: "g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd",
+        holderOut: 500000,
+        commonsOut: 0,
+        rateBps: 10000,
+        expired: false,
+        salesCount: 2,
+      },
+      {
+        id: "water",
+        name: "Cup of Water",
+        description: "Cheapest thing on the menu: try a checkout for 5,000 ugnot of your own",
+        symbol: "brew",
+        denom: `/gno.land/r/${DEFAULT_V2_ADDR}/mintmark/v2:brew`,
+        priceUnits: 10,
+        merchant: "g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd",
+        holderOut: 10000,
+        commonsOut: 0,
+        rateBps: 10000,
+        expired: false,
+        salesCount: 0,
+      },
+      {
+        id: "forge",
+        name: "Forge Workshop Pass",
+        description: "Full-day builder bench pass paid in grant notes",
+        symbol: "grant",
+        denom: `/gno.land/r/${DEFAULT_V2_ADDR}/mintmark/v2:grant`,
+        priceUnits: 1000,
+        merchant: "g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd",
+        holderOut: 1000000,
+        commonsOut: 0,
+        rateBps: 10000,
+        expired: false,
+        salesCount: 0,
+      },
+      {
+        id: "coffee",
+        name: "Commons Espresso",
+        description: "House espresso paid in freigeld; decay funds the commons",
+        symbol: "freigeld",
+        denom: `/gno.land/r/${DEFAULT_V2_ADDR}/mintmark/v2:freigeld`,
+        priceUnits: 250,
+        merchant: "g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd",
+        holderOut: 246975,
+        commonsOut: 3025,
+        rateBps: 9879,
+        expired: false,
+        salesCount: 1,
+      },
+    ],
+    receipts: [
+      {
+        id: 1,
+        itemId: "mead",
+        itemName: "Honey Mead",
+        buyer: DEFAULT_V2_ADDR,
+        merchant: "g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd",
+        symbol: "brew",
+        unitsPaid: 500,
+        ugnotSettled: 500000,
+        height: 1745624,
+        txHash: "GCW4JvbQX0Wv7/G0AYb59hhQzX0AoECGiA0bpk8vLkI=",
+      },
+      {
+        id: 2,
+        itemId: "coffee",
+        itemName: "Commons Espresso",
+        buyer: DEFAULT_V2_ADDR,
+        merchant: "g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd",
+        symbol: "freigeld",
+        unitsPaid: 250,
+        ugnotSettled: 250000,
+        height: 1745625,
+        txHash: "uYFxg5F1yKOQWy+rwakvCyqRPuO86AhfJ5BSo702mso=",
+      },
+      {
+        id: 3,
+        itemId: "mead",
+        itemName: "Honey Mead",
+        buyer: DEFAULT_V2_ADDR,
+        merchant: "g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd",
+        symbol: "brew",
+        unitsPaid: 500,
+        ugnotSettled: 500000,
+        height: 1745704,
+        txHash: "RvRJtJucdCU8gNIvkMgeot1ydT+jd6Kstyu+rH9sM/c=",
+      },
+    ],
+  };
+
+  const VERIFIED_PROOFS = [
+    {
+      label: "Adena Mint(\"freigeld\", 100)",
+      height: 1760402,
+      outcome: "Paid exact demurrage price 98,820 ugnot (0 refund) and swept 8,850 ugnot accrued decay to commons",
+      txHash: "n+F86KTAlpL75IeJqRZmLurnc+f0RrOTD1IlTDp8SFU=",
+    },
+    {
+      label: "Adena Mint(\"grant\", 100)",
+      height: 1760407,
+      outcome: "Paid 100,000 ugnot into grant sub-vault and minted 100 native grant notes to Chrome Adena wallet",
+      txHash: "COlga9tG8nO7xS/2ErcwazU7SSN+DaF3gSxEw5dhCy0=",
+    },
+    {
+      label: "Adena CoFundMint(\"brew\", 100)",
+      height: 1760410,
+      outcome: "Paid 50,000 ugnot + 50,000 ugnot sponsor match from brew pool, minting 100 merchant-only brew notes",
+      txHash: "sw22ip2PuYgsB9HSsFcYVO+jV0yxtbvCDmzVDcGyszA=",
+    },
+    {
+      label: "1-Tx Kiosk Buy(\"mead\")",
+      height: 1745624,
+      outcome: "500 brew burned and 500,000 ugnot settled to issuer-bound shop address in 1 TX (0 approve calls)",
+      txHash: "GCW4JvbQX0Wv7/G0AYb59hhQzX0AoECGiA0bpk8vLkI=",
+    },
+    {
+      label: "Late Demurrage Mint(\"flash\", 100)",
+      height: 1745637,
+      outcome: "Kept 78,000 ugnot current backing, refunded 22,000 ugnot change, swept 100,000 ugnot decay to commons",
+      txHash: "TfKb021ffLCQLAA2ApdPKu84fCfDvjv+wEP2dle0780=",
+    },
+    {
+      label: "Post-Expiry Floor Redeem(\"flash\", 100)",
+      height: 1745648,
+      outcome: "Paid 60,000 ugnot at permanent 60% floor after expiry and swept 64,000 ugnot decay to commons",
+      txHash: "DKjLMfRQjGGmHJ57ocS66ZKYgQpo45zndqn7gq5fF7U=",
+    },
+  ];
+
+  const RECEIPT_TX_MAP = {
+    1745624: "GCW4JvbQX0Wv7/G0AYb59hhQzX0AoECGiA0bpk8vLkI=",
+    1745625: "uYFxg5F1yKOQWy+rwakvCyqRPuO86AhfJ5BSo702mso=",
+    1745704: "RvRJtJucdCU8gNIvkMgeot1ydT+jd6Kstyu+rH9sM/c=",
+  };
+
   const state = {
     network: "onyx",
-    deployAddr: "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2",
+    deployAddr: DEFAULT_V2_ADDR,
     mmData: null,
     kioskData: null,
     selectedSymbol: "freigeld",
-    simHeight: 0,
+    simHeight: VERIFIED_MM_SNAPSHOT.height,
     simUnits: 100,
+    userMovedSlider: false,
     adenaAddr: null,
-    mmPkg: null, // e.g. gno.land/r/<addr>/mintmark/v2 (falls back to v1 paths)
-    kkPkg: null,
-    isV2: false,
+    mmPkg: `gno.land/r/${DEFAULT_V2_ADDR}/mintmark/v2`,
+    kkPkg: `gno.land/r/${DEFAULT_V2_ADDR}/mintmark_kiosk/v2`,
+    isV2: true,
+    isLive: false,
+    loadSeq: 0,
   };
 
-  // gnoweb URL for a package path: gno.land/r/x/y -> <gnoweb>/r/x/y
+  const $ = (id) => document.getElementById(id);
+
   function webURL(net, pkgPath, route) {
     const base = `${net.gnoweb}/${pkgPath.replace(/^gno\.land\//, "")}`;
     return route ? `${base}:${route}` : base;
   }
 
-  const $ = (id) => document.getElementById(id);
+  function gnoScanTxURL(txHash) {
+    return `https://gnoscan.io/transactions/details?txhash=${encodeURIComponent(txHash)}&chainId=onyx-1`;
+  }
+
+  function gnoScanAcctURL(addr) {
+    return `https://gnoscan.io/accounts/${encodeURIComponent(addr)}?chainId=onyx-1`;
+  }
 
   function fmtInt(n) {
     return BigInt(n).toLocaleString("en-US");
@@ -162,7 +364,6 @@
 
     if (exp > 0n && h >= exp) {
       if (state.isV2 && series.mode === 2) {
-        // v2: a demurrage series never closes; the floor stays redeemable.
         const floorRate = BigInt(series.floorBps);
         const holder = (gross * floorRate) / 10000n;
         return { gross, holder, commons: gross - holder, rateBps: floorRate, expired: false, atFloor: true };
@@ -184,19 +385,34 @@
     return { gross, holder, commons, rateBps, expired: false };
   }
 
-  // Mirror of banknote.MintCost (v2): face value at the current rate, rounded up.
-  // v1 always charged full face value.
   function mintCostBigInt(series, units, height) {
     const u = BigInt(Math.max(1, Math.floor(units)));
     const face = u * BigInt(series.backingPerUnit);
     if (!state.isV2) return face;
     const q = quoteBigInt(series, 1, height);
-    const rate = q.rateBps;
-    return (face * rate + 9999n) / 10000n;
+    return (face * q.rateBps + 9999n) / 10000n;
+  }
+
+  async function fetchWithTimeout(url, options, timeoutMs = RPC_TIMEOUT_MS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(new Error("RPC timeout")), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } catch (err) {
+      if (err && (err.name === "AbortError" || controller.signal.aborted)) {
+        const e = new Error(`RPC timed out after ${Math.round(timeoutMs / 1000)}s`);
+        e.isNetwork = true;
+        throw e;
+      }
+      err.isNetwork = true;
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function abciQuery(rpcUrl, path, dataStr) {
-    const res = await fetch(rpcUrl, {
+    const res = await fetchWithTimeout(rpcUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -206,7 +422,11 @@
         params: { path, data: dataStr ? btoa(unescape(encodeURIComponent(dataStr))) : "" },
       }),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      const e = new Error(`HTTP ${res.status}`);
+      e.isNetwork = res.status >= 500;
+      throw e;
+    }
     const payload = await res.json();
     const base = payload?.result?.response?.ResponseBase;
     if (!base || base.Error) throw new Error(base?.Error?.value || "empty ABCI response");
@@ -216,7 +436,7 @@
   async function abciRender(rpcUrl, pkgPath, route) {
     const raw = `${pkgPath}:${route}`;
     const b64 = btoa(unescape(encodeURIComponent(raw)));
-    const res = await fetch(rpcUrl, {
+    const res = await fetchWithTimeout(rpcUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -226,7 +446,11 @@
         params: { path: "vm/qrender", data: b64 },
       }),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      const e = new Error(`HTTP ${res.status}`);
+      e.isNetwork = res.status >= 500;
+      throw e;
+    }
     const payload = await res.json();
     const base = payload?.result?.response?.ResponseBase;
     if (!base || base.Error || !base.Data) {
@@ -247,7 +471,13 @@
     const q = quoteBigInt(s, 1, height);
     const rateTxt = q.expired ? "EXPIRED" : fmtBps(q.rateBps);
     const badgeFill = q.expired ? "#9a3412" : s.solvent ? "#1f7a4d" : "#991b1b";
-    const badgeTxt = q.expired ? "EXPIRED" : s.solvent ? "SOLVENT 100%+" : "SHORTFALL";
+    const badgeTxt = q.expired
+      ? "EXPIRED"
+      : q.atFloor
+      ? `FLOOR ${fmtBps(s.floorBps)} FOREVER`
+      : s.solvent
+      ? "SOLVENT 100%+"
+      : "SHORTFALL";
     const progW =
       s.expiryHeight > s.startHeight
         ? Math.max(0, Math.min(644, Math.floor((644 * Math.max(0, height - s.startHeight)) / (s.expiryHeight - s.startHeight))))
@@ -280,7 +510,7 @@
       <text x="525" y="118" fill="${p.accent}" opacity="0.28" style="font-size:32px;font-weight:700;letter-spacing:3px">${escXML(s.symbol.toUpperCase())}</text>
       <text x="58" y="138" fill="${p.muted}" style="font-size:14px">1 ${escXML(s.symbol)} = ${fmtInt(s.backingPerUnit)} ugnot backing (rate ${rateTxt})</text>
       <rect x="510" y="128" width="192" height="28" rx="6" fill="${badgeFill}"/>
-      <text x="526" y="146" fill="#ffffff" style="font-size:12px;font-weight:700">${badgeTxt}</text>
+      <text x="524" y="146" fill="#ffffff" style="font-size:11px;font-weight:700">${badgeTxt}</text>
       ${s.merchantOnly ? `<text x="514" y="174" fill="${p.accent}" style="font-size:11px;font-weight:700">MERCHANT-ONLY SETTLEMENT</text>` : ""}
       <rect x="58" y="194" width="206" height="56" rx="6" fill="${p.bg}" stroke="${p.dim}"/>
       <text x="70" y="214" fill="${p.muted}" style="font-size:10px;letter-spacing:1px">ISOLATED VAULT</text>
@@ -343,6 +573,19 @@
     return list.find((x) => x.symbol === state.selectedSymbol) || list[0] || null;
   }
 
+  function renderProofs() {
+    const el = $("proofRows");
+    if (!el) return;
+    el.innerHTML = VERIFIED_PROOFS.map(
+      (p) => `<tr>
+        <td><strong>${escXML(p.label)}</strong></td>
+        <td class="mono">#${fmtInt(p.height)}</td>
+        <td>${escXML(p.outcome)}</td>
+        <td class="num"><a class="inline-link" href="${gnoScanTxURL(p.txHash)}" target="_blank" rel="noopener">GnoScan &nearr;</a></td>
+      </tr>`
+    ).join("");
+  }
+
   function renderAll() {
     const net = NETWORKS[state.network];
     const mm = state.mmData;
@@ -351,22 +594,36 @@
 
     $("gnowebHomeLink").href = webURL(net, state.mmPkg);
     $("gnowebKioskLink").href = webURL(net, state.kkPkg);
+    if ($("gnoscanLink")) {
+      $("gnoscanLink").href = gnoScanAcctURL(state.deployAddr);
+    }
 
     $("kpiVault").textContent = `${fmtInt(mm.totals.vaultUgnot)} ugnot`;
-    $("kpiVaultSub").textContent = `Across ${mm.series.length} separate series vaults`;
     const active = mm.series.filter(
       (s) => !s.reclaimed && !s.expired && !(s.expiryHeight > 0 && mm.height >= s.expiryHeight)
     ).length;
+    const atFloorCount = mm.series.filter(
+      (s) => state.isV2 && s.mode === 2 && !s.reclaimed && s.expiryHeight > 0 && mm.height >= s.expiryHeight
+    ).length;
+    const floorNote = atFloorCount > 0 ? ` (${atFloorCount} at 60% floor)` : "";
+    $("kpiVaultSub").textContent = `Backed across ${mm.series.length} separate sub-account vaults on ${mm.chainId} (block #${fmtInt(mm.height)}). Every note is a native bank coin that pays shops in one transaction.`;
     $("kpiSeries").textContent = `${active} / ${mm.series.length}`;
-    $("kpiBlockSub").innerHTML = `Block #${fmtInt(mm.height)} <span class="nowrap">(${escXML(mm.chainId)})</span>`;
+    $("kpiBlockSub").textContent = `${mm.chainId} #${fmtInt(mm.height)}${floorNote}`;
     $("kpiSettled").textContent = `${fmtInt(mm.totals.kioskSettledUgnot)} ugnot`;
     $("kpiCommons").textContent = `${fmtInt(mm.totals.commonsPaidUgnot)} ugnot`;
 
     const allSolvent = mm.series.every((s) => s.solvent);
-    $("solvencyPill").textContent = allSolvent ? "ALL VAULTS 100%+ SOLVENT" : "SHORTFALL DETECTED";
-    $("solvencyPill").className = `pill ${allSolvent ? "pill-ok" : "pill-warn"}`;
+    $("solvencyPill").textContent = allSolvent
+      ? `All ${mm.series.length} vaults 100%+ solvent`
+      : "Shortfall detected";
+    $("solvencyPill").className = `solvency-tag ${allSolvent ? "solvency-ok" : "solvency-warn"}`;
 
-    // Tabs
+    if ($("dataSourceBadge")) {
+      $("dataSourceBadge").textContent = state.isLive
+        ? `Live RPC #${fmtInt(mm.height)}`
+        : `Snapshot #${fmtInt(mm.height)}`;
+    }
+
     const tabsEl = $("seriesTabs");
     tabsEl.innerHTML = "";
     mm.series.forEach((s) => {
@@ -376,6 +633,7 @@
       btn.textContent = `${s.symbol} (${s.modeName})`;
       btn.onclick = () => {
         state.selectedSymbol = s.symbol;
+        state.userMovedSlider = false;
         syncSliderToSeries();
         renderSelected();
       };
@@ -383,6 +641,7 @@
     });
 
     renderSelected();
+    renderProofs();
     renderKiosk(kk, net);
   }
 
@@ -391,15 +650,21 @@
     if (!s) return;
     const mm = state.mmData;
     const start = s.startHeight;
-    const end = s.expiryHeight > start ? s.expiryHeight + Math.max(100, Math.floor((s.expiryHeight - start) * 0.05)) : start + 20000;
+    const end = s.expiryHeight > start
+      ? s.expiryHeight + Math.max(100, Math.floor((s.expiryHeight - start) * 0.05))
+      : start + 20000;
     const slider = $("simBlockSlider");
     slider.min = String(start);
     slider.max = String(end);
-    state.simHeight = Math.max(start, Math.min(end, mm.height));
+    if (!state.userMovedSlider) {
+      state.simHeight = Math.max(start, Math.min(end, mm.height));
+    } else {
+      state.simHeight = Math.max(start, Math.min(end, state.simHeight));
+    }
     slider.value = String(state.simHeight);
     $("simStartBound").textContent = `Start #${fmtInt(start)}`;
     $("simNowBound").textContent = `Now #${fmtInt(mm.height)}`;
-    $("simEndBound").textContent = s.expiryHeight > 0 ? `Expiry #${fmtInt(s.expiryHeight)}` : `+20k blk`;
+    $("simEndBound").textContent = s.expiryHeight > 0 ? `Expiry #${fmtInt(s.expiryHeight)}` : "+20k blk";
   }
 
   function renderSelected() {
@@ -421,7 +686,7 @@
       ["Series Vault (own sub-account)", s.subAddr, true],
       ["Actual Bank Vault", `${fmtInt(s.vaultUgnot)} ugnot`, true],
       ["Circulating Supply", `${fmtInt(s.liveSupply)} ${s.symbol} (owed to holders now: ${fmtInt(s.liabilityUgnot)} ugnot)`, true],
-      ["Match Pool", s.mode === 3 ? `${fmtInt(s.matchPoolUgnot)} ugnot (${fmtBps(s.matchBps)} sponsor match)` : "N/A", false],
+      ["Match Pool", s.mode === 3 ? `${fmtInt(s.matchPoolUgnot)} ugnot (${fmtBps(s.matchBps)} sponsor match)` : "None", false],
       ["Commons Vault", `${s.commonsAddr} (${fmtInt(s.totalCommonsPaid)} ugnot paid)`, true],
       ["Settlement Rule", s.merchantOnly ? "Merchant-only: spend at an allowlisted shop; direct Redeem is blocked" : "Open: Redeem directly or spend at an allowlisted shop", false],
     ];
@@ -429,7 +694,6 @@
       .map(([k, v, mono]) => `<tr><th>${escXML(k)}</th><td class="${mono ? "mono" : ""}">${escXML(v)}</td></tr>`)
       .join("");
 
-    // Simulator quote
     const q = quoteBigInt(s, state.simUnits, state.simHeight);
     $("simBlockLabel").textContent = `#${fmtInt(state.simHeight)}`;
     $("simGross").textContent = `${fmtInt(q.gross)} ugnot`;
@@ -440,9 +704,8 @@
     $("simInvariant").textContent = q.expired
       ? "Expired: the stipend is over; the issuer can take back unspent backing."
       : `${fmtInt(q.holder)} to the holder + ${fmtInt(q.commons)} already decayed to the commons = ${fmtInt(q.gross)} ugnot face value.` +
-        (state.isV2 && s.mode !== 3 && !(q.atFloor) ? ` Minting ${fmtInt(state.simUnits)} at this block costs ${fmtInt(cost)} ugnot.` : "");
+        (state.isV2 && s.mode !== 3 && !q.atFloor ? ` Minting ${fmtInt(state.simUnits)} at this block costs ${fmtInt(cost)} ugnot.` : "");
 
-    // CLI snippet (exact BigInt arithmetic)
     const pkg = state.mmPkg;
     const unitsBig = BigInt(Math.max(1, Math.floor(state.simUnits)));
     const backingBig = BigInt(s.backingPerUnit);
@@ -452,7 +715,7 @@
     if (mintClosed) {
       mintBtn.disabled = true;
       if (state.isV2 && s.mode === 2 && !s.reclaimed) {
-        mintBtn.textContent = "Minting closed (at floor)";
+        mintBtn.textContent = "Minting closed (at 60% floor)";
         cli = `# Minting closed after ExpiryHeight; holders can still redeem at the ${fmtBps(s.floorBps)} floor forever:\ngnokey maketx call -pkgpath "${pkg}" -func Redeem -args "${s.symbol}" -send "${unitsBig.toString()}${s.denom}" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
       } else {
         mintBtn.textContent = s.reclaimed ? "Series reclaimed" : "Series expired";
@@ -481,21 +744,24 @@
     const menuEl = $("kioskMenu");
     const recEl = $("receiptRows");
     if (!kk || !kk.items || kk.items.length === 0) {
-      menuEl.innerHTML = `<p class="hint">Kiosk not reachable. Switch to Onyx or a seeded local node to see the menu.</p>`;
-      recEl.innerHTML = `<tr><td colspan="6" class="hint">No receipts loaded yet.</td></tr>`;
+      menuEl.innerHTML = `<p class="hint">Kiosk menu unavailable for this namespace. Switch to Onyx Testnet to inspect the live menu.</p>`;
+      recEl.innerHTML = `<tr><td colspan="6" class="hint">No receipts loaded for this namespace.</td></tr>`;
       return;
     }
 
-    // Point the three-step tour at the cheapest live item and what it takes to get its notes.
     const cheapest = [...kk.items].sort((a, b) => a.holderOut - b.holderOut)[0];
     const cs = (state.mmData?.series || []).find((x) => x.symbol === cheapest.symbol);
     if (cs) {
       const bpu = BigInt(cs.backingPerUnit);
       const units = BigInt(cheapest.priceUnits);
-      const cost = cs.mode === 3 ? (bpu - (bpu * BigInt(cs.matchBps)) / 10000n) * units : mintCostBigInt(cs, cheapest.priceUnits, state.mmData.height);
-      const sponsor = cs.mode === 3 ? ` A sponsor pays ${cs.matchBps / 100}% of the backing, so you pay ${fmtInt(cost)} ugnot.` : ` It costs ${fmtInt(cost)} ugnot.`;
+      const cost = cs.mode === 3
+        ? (bpu - (bpu * BigInt(cs.matchBps)) / 10000n) * units
+        : mintCostBigInt(cs, cheapest.priceUnits, state.mmData.height);
+      const sponsor = cs.mode === 3
+        ? ` A sponsor pays ${cs.matchBps / 100}% of the backing, so you pay ${fmtInt(cost)} ugnot.`
+        : ` It costs ${fmtInt(cost)} ugnot.`;
       $("tourStep1").innerHTML = `<strong>Get notes.</strong> Select <em>${escXML(cs.symbol)}</em>, set ${fmtInt(cheapest.priceUnits)} units and press <em>Mint via Adena</em>.${sponsor}`;
-      $("tourStep2").innerHTML = `<strong>Spend them.</strong> In the kiosk, press <em>Pay ${fmtInt(cheapest.priceUnits)} ${escXML(cheapest.symbol)} with Adena</em> on "${escXML(cheapest.name)}". One transaction: your notes burn and the shop receives ${fmtInt(cheapest.holderOut)} ugnot.`;
+      $("tourStep2").innerHTML = `<strong>Spend them.</strong> Press <em>Pay ${fmtInt(cheapest.priceUnits)} ${escXML(cheapest.symbol)} with Adena</em> on "${escXML(cheapest.name)}". One transaction: your notes burn and the shop receives ${fmtInt(cheapest.holderOut)} ugnot.`;
     }
 
     menuEl.innerHTML = kk.items
@@ -547,9 +813,13 @@
           const rateNote = series
             ? `<span class="receipt-rate">${fmtBps(quoteBigInt(series, r.unitsPaid, r.height).rateBps)} at purchase</span>`
             : "";
+          const txHash = r.txHash || RECEIPT_TX_MAP[r.height];
+          const blockCell = txHash
+            ? `<a class="inline-link" href="${gnoScanTxURL(txHash)}" target="_blank" rel="noopener">#${fmtInt(r.height)} &nearr;</a>`
+            : `#${fmtInt(r.height)}`;
           return `<tr>
             <td class="mono">${r.id}</td>
-            <td class="mono">#${fmtInt(r.height)}</td>
+            <td class="mono">${blockCell}</td>
             <td>${escXML(r.itemName)}</td>
             <td class="mono">${escXML(r.buyer.slice(0, 10))}...${escXML(r.buyer.slice(-6))}</td>
             <td class="num">${fmtInt(r.unitsPaid)} ${escXML(r.symbol)}</td>
@@ -560,53 +830,85 @@
     }
   }
 
-  async function loadLive() {
+  function applyVerifiedSnapshot() {
+    state.mmPkg = `gno.land/r/${DEFAULT_V2_ADDR}/mintmark/v2`;
+    state.kkPkg = `gno.land/r/${DEFAULT_V2_ADDR}/mintmark_kiosk/v2`;
+    state.isV2 = true;
+    state.isLive = false;
+    state.mmData = VERIFIED_MM_SNAPSHOT;
+    state.kioskData = VERIFIED_KIOSK_SNAPSHOT;
+    if (!state.mmData.series.some((s) => s.symbol === state.selectedSymbol)) {
+      state.selectedSymbol = state.mmData.series[0].symbol;
+    }
+    syncSliderToSeries();
+    renderAll();
+  }
+
+  async function refreshLiveRPC() {
+    const seq = ++state.loadSeq;
     const net = NETWORKS[state.network];
-    state.deployAddr = $("deployAddrInput").value.trim() || state.deployAddr;
-    $("rpcDot").className = "dot dot-idle";
-    $("rpcStatus").textContent = `Querying ${net.rpc} ...`;
+    state.deployAddr = $("deployAddrInput").value.trim() || DEFAULT_V2_ADDR;
+    const isDefaultOnyx = state.network === "onyx" && state.deployAddr === DEFAULT_V2_ADDR;
+
+    if (isDefaultOnyx && !state.mmData) {
+      applyVerifiedSnapshot();
+    }
+
+    $("rpcDot").className = "dot dot-sync";
+    $("rpcStatus").textContent = isDefaultOnyx
+      ? `Verified onyx-1 snapshot (#${fmtInt(VERIFIED_MM_SNAPSHOT.height)} \u00b7 ${SNAPSHOT_TIMESTAMP}) \u00b7 refreshing live RPC...`
+      : `Querying ${net.rpc} (6s timeout)...`;
 
     try {
-      // Prefer the v2 realms (fair demurrage pricing, issuer-bound payouts); fall back to v1.
       let mmData = null;
       let lastErr = null;
       for (const suffix of ["/v2", ""]) {
         const mmPkg = `gno.land/r/${state.deployAddr}/mintmark${suffix}`;
         try {
           mmData = await abciRender(net.rpc, mmPkg, "api/state");
+          if (seq !== state.loadSeq) return;
           state.mmPkg = mmPkg;
           state.kkPkg = `gno.land/r/${state.deployAddr}/mintmark_kiosk${suffix}`;
           state.isV2 = suffix === "/v2";
           break;
         } catch (e) {
           lastErr = e;
+          // Do not burn a second timeout retrying v1 when the RPC itself timed out or is unreachable.
+          if (e && e.isNetwork) break;
         }
       }
       if (!mmData) throw lastErr || new Error("realm not found");
-      const kkPkg = state.kkPkg;
+      if (seq !== state.loadSeq) return;
+
       let kkData = null;
       try {
-        kkData = await abciRender(net.rpc, kkPkg, "api/state");
-      } catch (_) {}
+        kkData = await abciRender(net.rpc, state.kkPkg, "api/state");
+      } catch (_) {
+        if (isDefaultOnyx) kkData = VERIFIED_KIOSK_SNAPSHOT;
+      }
+      if (seq !== state.loadSeq) return;
+
       state.mmData = mmData;
       state.kioskData = kkData;
+      state.isLive = true;
       if (mmData.series?.length && !mmData.series.some((s) => s.symbol === state.selectedSymbol)) {
         state.selectedSymbol = mmData.series[0].symbol;
       }
       $("rpcDot").className = "dot dot-live";
-      $("rpcStatus").innerHTML = `Live <span class="nowrap">${escXML(mmData.chainId)}</span> &middot; Block #${fmtInt(mmData.height)} &middot; ${mmData.series.length} series read from ${escXML(state.mmPkg.replace(/^gno\.land\/r\/g1[0-9a-z]+\//, ""))}`;
+      $("rpcStatus").textContent = `Live ${mmData.chainId} block #${fmtInt(mmData.height)} \u00b7 ${mmData.series.length} series read from ${state.mmPkg.replace(/^gno\.land\/r\/g1[0-9a-z]+\//, "")}`;
+      syncSliderToSeries();
+      renderAll();
       if (state.adenaAddr) loadBalances();
     } catch (err) {
-      state.mmPkg = `gno.land/r/${state.deployAddr}/mintmark/v2`;
-      state.kkPkg = `gno.land/r/${state.deployAddr}/mintmark_kiosk/v2`;
-      state.isV2 = true;
-      state.mmData = DEMO_SNAPSHOT;
-      state.kioskData = null;
+      if (seq !== state.loadSeq) return;
+      if (!state.mmData || isDefaultOnyx) {
+        applyVerifiedSnapshot();
+      }
       $("rpcDot").className = "dot dot-warn";
-      $("rpcStatus").textContent = `Offline preview mode (${err.message}). Simulator remains 100% interactive.`;
+      $("rpcStatus").textContent = isDefaultOnyx
+        ? "Live RPC unreachable from browser \u00b7 showing verified onyx-1 snapshot (with Explorer links)"
+        : `Live RPC unreachable (${err.message}) \u00b7 showing verified onyx-1 snapshot (with Explorer links)`;
     }
-    syncSliderToSeries();
-    renderAll();
   }
 
   async function connectAdena() {
@@ -626,7 +928,6 @@
     }
   }
 
-  // Shows the connected wallet's GNOT and note balances (bank/balances ABCI query).
   async function loadBalances() {
     const el = $("walletBalances");
     if (!el || !state.adenaAddr) return;
@@ -641,7 +942,7 @@
         const s = series.find((x) => x.denom === m[2]);
         return s ? `${fmtInt(m[1])} ${s.symbol}` : null;
       }).filter(Boolean);
-      el.textContent = parts.length ? `Your wallet: ${parts.join(" · ")}` : "Your wallet holds no GNOT or MintMark notes yet.";
+      el.textContent = parts.length ? `Your wallet: ${parts.join(" \u00b7 ")}` : "Your wallet holds no GNOT or MintMark notes yet.";
     } catch (err) {
       el.textContent = `Could not read wallet balances (${err.message}).`;
     }
@@ -654,13 +955,12 @@
     }
     if (!state.adenaAddr) await connectAdena();
     if (!state.adenaAddr) return null;
-    const res = await window.adena.DoContract({
+    return await window.adena.DoContract({
       messages: [{ type: "/vm.m_call", value: { caller: state.adenaAddr, send, pkg_path: pkg, func, args } }],
       gasFee: 100000,
       gasWanted: 25000000,
       memo,
     });
-    return res;
   }
 
   async function executeAdenaBuy(itemID, send) {
@@ -668,8 +968,8 @@
     try {
       const res = await sendAdenaCall(state.kkPkg, "Buy", [itemID], send, `MintMark kiosk ${itemID}`);
       if (!res) return;
-      note.textContent = res.status === "success" ? `Paid. Your receipt appears below after the next block.` : `Adena: ${res.message || res.status}`;
-      setTimeout(loadLive, 3500);
+      note.textContent = res.status === "success" ? "Paid. Your receipt appears below after the next block." : `Adena: ${res.message || res.status}`;
+      setTimeout(refreshLiveRPC, 3500);
     } catch (err) {
       note.textContent = `Payment failed: ${err.message}`;
     }
@@ -693,7 +993,6 @@
     const isCoFund = s.mode === 3;
     const backingBig = BigInt(s.backingPerUnit);
     const unitsBig = BigInt(Math.max(1, Math.floor(state.simUnits)));
-    // Price at the latest block: the rate only falls, so any change is refunded on-chain.
     const height = state.mmData?.height || state.simHeight;
     const total = isCoFund
       ? (backingBig - (backingBig * BigInt(s.matchBps)) / 10000n) * unitsBig
@@ -703,8 +1002,8 @@
     try {
       const res = await sendAdenaCall(pkg, isCoFund ? "CoFundMint" : "Mint", args, `${total.toString()}ugnot`, `MintMark ${s.symbol}`);
       if (!res) return;
-      $("adenaNotice").textContent = res.status === "success" ? `Minted. Balances refresh after the next block.` : `Adena: ${res.message || res.status}`;
-      setTimeout(loadLive, 3500);
+      $("adenaNotice").textContent = res.status === "success" ? "Minted. Balances refresh after the next block." : `Adena: ${res.message || res.status}`;
+      setTimeout(refreshLiveRPC, 3500);
     } catch (err) {
       $("adenaNotice").textContent = `Adena transaction failed: ${err.message}`;
     }
@@ -712,16 +1011,21 @@
 
   $("networkSelect").addEventListener("change", (e) => {
     state.network = e.target.value;
+    state.userMovedSlider = false;
     if (state.network === "local") {
       $("deployAddrInput").value = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5";
     } else {
-      $("deployAddrInput").value = "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2";
+      $("deployAddrInput").value = DEFAULT_V2_ADDR;
     }
-    loadLive();
+    refreshLiveRPC();
   });
-  $("refreshBtn").addEventListener("click", loadLive);
-  $("deployAddrInput").addEventListener("change", loadLive);
+  $("refreshBtn").addEventListener("click", refreshLiveRPC);
+  $("deployAddrInput").addEventListener("change", () => {
+    state.userMovedSlider = false;
+    refreshLiveRPC();
+  });
   $("simBlockSlider").addEventListener("input", (e) => {
+    state.userMovedSlider = true;
     state.simHeight = Number(e.target.value);
     renderSelected();
   });
@@ -750,5 +1054,9 @@
     $("deployAddrInput").value = state.deployAddr;
   }
 
-  loadLive();
+  // Render verified snapshot immediately (0ms), then refresh live RPC in background.
+  if (state.network === "onyx" && state.deployAddr === DEFAULT_V2_ADDR) {
+    applyVerifiedSnapshot();
+  }
+  refreshLiveRPC();
 })();

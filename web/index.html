@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light" />
-  <title>MintMark</title>
-  <meta name="description" content="MintMark: prepaid community vouchers on Gno.land. Fund a voucher series with GNOT, hand out notes, and let people spend them at a shop in one transaction." />
+  <title>MintMark - GNOT-Backed Community Banknotes on Gno.land</title>
+  <meta name="description" content="MintMark: prepaid community vouchers and demurrage banknotes on Gno.land, fully backed by isolated GNOT vaults and settled at shops in one transaction." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23123228'/%3E%3Ctext x='16' y='21' font-family='Georgia' font-size='13' text-anchor='middle' fill='%23e4a348'%3EMM%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -16,7 +16,7 @@
         <span class="brand-seal" aria-hidden="true">MM</span>
         <div>
           <h1>MintMark</h1>
-          <p class="subtitle">Prepaid community vouchers on Gno.land, fully backed by GNOT</p>
+          <p class="subtitle">GNOT-backed community vouchers with automatic demurrage on Gno.land</p>
         </div>
       </div>
       <div class="topbar-controls">
@@ -31,56 +31,60 @@
   </header>
 
   <main class="container">
-    <section class="status-strip" aria-label="Connection status">
+    <section class="status-strip" aria-label="On-chain data source">
       <div class="status-left">
-        <span id="rpcDot" class="dot dot-idle"></span>
-        <span id="rpcStatus">Connecting to rpc.onyx.testnets.gno.land...</span>
+        <span id="rpcDot" class="dot dot-sync"></span>
+        <span id="rpcStatus">Verified onyx-1 snapshot (#1,760,791 &middot; 2026-12-10 UTC) &middot; refreshing live RPC...</span>
       </div>
       <div class="status-right">
-        <label class="addr-label" for="deployAddrInput">Namespace:</label>
-        <input id="deployAddrInput" class="addr-input" type="text" value="g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2" spellcheck="false" />
-        <a id="gnowebHomeLink" class="link-pill" target="_blank" rel="noopener">Open in Gnoweb &nearr;</a>
+        <a id="gnowebHomeLink" class="inline-link" href="https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2" target="_blank" rel="noopener">Gnoweb Realm &nearr;</a>
+        <a id="gnoscanLink" class="inline-link" href="https://gnoscan.io/accounts/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2?chainId=onyx-1" target="_blank" rel="noopener">GnoScan &nearr;</a>
+        <details class="ns-details">
+          <summary>Namespace</summary>
+          <div class="ns-popover">
+            <label class="addr-label" for="deployAddrInput">Deployer address</label>
+            <input id="deployAddrInput" class="addr-input" type="text" value="g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2" spellcheck="false" />
+          </div>
+        </details>
       </div>
     </section>
 
-    <section class="panel tour" aria-label="Try it in three steps">
-      <div class="panel-head"><h2>Try the loop in three steps</h2></div>
-      <ol class="tour-steps">
-        <li id="tourStep1"><strong>Get notes.</strong> Pick a series below, set the units, and press <em>Mint via Adena</em>. You pay GNOT into that series' vault and receive notes.</li>
-        <li id="tourStep2"><strong>Spend them.</strong> In the kiosk, press <em>Pay with Adena</em> on an item. One transaction: your notes burn and the shop is paid in GNOT.</li>
-        <li><strong>Check the receipt.</strong> It shows up in the receipts table, and on Gnoweb, without a backend.</li>
-      </ol>
-      <p id="walletBalances" class="hint">Connect Adena to see your GNOT and note balances.</p>
-    </section>
-
-    <section class="kpi-grid" aria-label="Protocol reserves">
-      <article class="kpi-card">
-        <span class="kpi-label">GNOT Held in Vaults</span>
-        <strong id="kpiVault" class="kpi-value tabular">--</strong>
-        <span id="kpiVaultSub" class="kpi-sub">One separate vault per series</span>
-      </article>
-      <article class="kpi-card">
-        <span class="kpi-label">Active Series / Block</span>
-        <strong id="kpiSeries" class="kpi-value tabular">--</strong>
-        <span id="kpiBlockSub" class="kpi-sub">Chain height: --</span>
-      </article>
-      <article class="kpi-card">
-        <span class="kpi-label">Paid to Shops</span>
-        <strong id="kpiSettled" class="kpi-value tabular">--</strong>
-        <span class="kpi-sub">Through one-transaction checkout</span>
-      </article>
-      <article class="kpi-card">
-        <span class="kpi-label">Sent to the Commons</span>
-        <strong id="kpiCommons" class="kpi-value tabular">--</strong>
-        <span class="kpi-sub">Value that decayed from idle notes</span>
-      </article>
+    <section class="reserve-banner" aria-label="On-chain reserve summary">
+      <div class="reserve-lead">
+        <span class="reserve-eyebrow">Isolated GNOT Vault Reserves</span>
+        <div class="reserve-headline">
+          <strong id="kpiVault" class="reserve-figure tabular">4,419,970 ugnot</strong>
+          <span id="solvencyPill" class="solvency-tag solvency-ok">All 4 vaults 100%+ solvent</span>
+        </div>
+        <p id="kpiVaultSub" class="reserve-desc">Backed across 4 separate sub-account vaults on onyx-1 (block #1,760,791). Every note is a native bank coin that pays shops in one transaction.</p>
+      </div>
+      <dl class="reserve-stats">
+        <div class="stat-cell">
+          <dt>Active series</dt>
+          <dd id="kpiSeries" class="tabular">3 / 4</dd>
+          <span id="kpiBlockSub" class="stat-sub">onyx-1 #1,760,791 (1 at 60% floor)</span>
+        </div>
+        <div class="stat-cell">
+          <dt>Paid to shops</dt>
+          <dd id="kpiSettled" class="tabular">1,250,000 ugnot</dd>
+          <span class="stat-sub">3 one-Tx kiosk receipts</span>
+        </div>
+        <div class="stat-cell">
+          <dt>Swept to commons</dt>
+          <dd id="kpiCommons" class="tabular">184,850 ugnot</dd>
+          <span class="stat-sub">Decayed from idle notes</span>
+        </div>
+      </dl>
     </section>
 
     <section class="workspace-grid">
       <div class="panel">
         <div class="panel-head">
-          <h2>Live Banknote Series</h2>
-          <span id="solvencyPill" class="pill pill-ok">Checking reserves...</span>
+          <div>
+            <h2>Live Banknote Series</h2>
+            <p class="panel-sub">Select any deployed series to inspect its native coin vault, demurrage rule, and live solvency.</p>
+          </div>
+          <span id="dataSourceBadge" class="source-note">Verified snapshot</span>
         </div>
         <div id="seriesTabs" class="series-tabs" role="tablist"></div>
         <div id="notePreviewWrap" class="svg-stage" aria-live="polite"></div>
@@ -94,24 +98,26 @@
 
       <div class="panel">
         <div class="panel-head">
-          <h2>What Is a Note Worth at Block N?</h2>
-          <span class="pill pill-muted">Same integer math as the realm</span>
+          <div>
+            <h2>What Is a Note Worth at Block N?</h2>
+            <p class="panel-sub">Exact BigInt mirror of <code>p/banknote/math.gno</code></p>
+          </div>
         </div>
         <p class="hint">
-          Drag the slider to a future block. A <em>freigeld</em> note loses value over time until it hits its floor, so holding it costs something and spending it early pays. The part it loses goes to a commons address, not to the issuer. The numbers use the same integer math as <code>p/banknote/math.gno</code>.
+          Drag the slider to a future block. A <em>freigeld</em> note loses value linearly until it hits its permanent 60% floor, so spending early preserves value while idle decay funds the commons treasury.
         </p>
 
         <div class="sim-controls">
           <div class="field">
             <div class="field-row">
               <label for="simBlockSlider">Simulated Block Height</label>
-              <strong id="simBlockLabel" class="tabular">#0</strong>
+              <strong id="simBlockLabel" class="tabular">#1,760,791</strong>
             </div>
-            <input id="simBlockSlider" type="range" min="0" max="20000" value="0" />
+            <input id="simBlockSlider" type="range" min="1745611" max="2270611" value="1760791" />
             <div class="slider-bounds tabular">
-              <span id="simStartBound">Start</span>
-              <span id="simNowBound">Current</span>
-              <span id="simEndBound">Expiry</span>
+              <span id="simStartBound">Start #1,745,611</span>
+              <span id="simNowBound">Now #1,760,791</span>
+              <span id="simEndBound">Expiry #2,245,611</span>
             </div>
           </div>
 
@@ -125,23 +131,23 @@
 
         <div class="sim-results">
           <div class="sim-metric">
-            <span>Face Value</span>
-            <strong id="simGross" class="tabular">--</strong>
+            <span>Face value</span>
+            <strong id="simGross" class="tabular">100,000 ugnot</strong>
           </div>
           <div class="sim-metric sim-metric-holder">
-            <span>Holder Gets</span>
-            <strong id="simHolder" class="tabular">--</strong>
+            <span>Holder gets</span>
+            <strong id="simHolder" class="tabular">98,790 ugnot</strong>
           </div>
           <div class="sim-metric sim-metric-commons">
-            <span>Already Decayed</span>
-            <strong id="simCommons" class="tabular">--</strong>
+            <span>Already decayed</span>
+            <strong id="simCommons" class="tabular">1,210 ugnot</strong>
           </div>
           <div class="sim-metric">
-            <span>Effective Rate</span>
-            <strong id="simRate" class="tabular">--</strong>
+            <span>Effective rate</span>
+            <strong id="simRate" class="tabular">98.7%</strong>
           </div>
         </div>
-        <p id="simInvariant" class="invariant-line tabular"></p>
+        <p id="simInvariant" class="invariant-line tabular">98,790 to the holder + 1,210 already decayed to the commons = 100,000 ugnot face value. Minting 100 at this block costs 98,790 ugnot.</p>
 
         <div class="cli-box">
           <div class="cli-head">
@@ -152,12 +158,35 @@
         </div>
 
         <div class="action-bar">
-          <button id="adenaMintBtn" class="btn btn-primary" type="button">Mint via Adena</button>
-          <a id="gnowebSeriesLink" class="btn btn-secondary" target="_blank" rel="noopener">Inspect on Gnoweb &nearr;</a>
+          <button id="adenaMintBtn" class="btn btn-primary" type="button">Mint 100 freigeld via Adena</button>
+          <a id="gnowebSeriesLink" class="btn btn-secondary" href="https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:s/freigeld" target="_blank" rel="noopener">Inspect on Gnoweb &nearr;</a>
         </div>
         <p id="adenaNotice" class="footnote">
-          Minting sends plain <code>ugnot</code>. Paying at the kiosk sends the note itself (a realm-issued coin such as <code>/gno.land/r/…/mintmark/v2:brew</code>); if your wallet version refuses that denom, the gnokey command does the same thing.
+          Minting sends plain <code>ugnot</code>. Paying at the kiosk sends the note itself (e.g. <code>/gno.land/r/.../mintmark/v2:brew</code>); copy the <code>gnokey</code> command if your wallet version lacks custom realm-denom send.
         </p>
+      </div>
+    </section>
+
+    <section class="panel proofs-panel" aria-label="Verified on-chain transactions">
+      <div class="panel-head">
+        <div>
+          <h2>Verified On-Chain Proofs (onyx-1 v2)</h2>
+          <p class="panel-sub">Real Adena browser wallet mints and lifecycle transactions confirmed on <code>onyx-1</code>. Expand the Events tab on GnoScan to inspect native note mint and burn events.</p>
+        </div>
+        <a class="inline-link" href="https://gnoscan.io/accounts/g1a65hljdwcz56e2ew7tu9kk7ac3znvjxenw39a2?chainId=onyx-1" target="_blank" rel="noopener">Adena Wallet on GnoScan &nearr;</a>
+      </div>
+      <div class="audit-table-wrap">
+        <table class="audit-table proofs-table">
+          <thead>
+            <tr>
+              <th>Proof</th>
+              <th>Block</th>
+              <th>Verified outcome</th>
+              <th class="num">Explorer</th>
+            </tr>
+          </thead>
+          <tbody id="proofRows"></tbody>
+        </table>
       </div>
     </section>
 
@@ -165,17 +194,26 @@
       <div class="panel-head">
         <div>
           <h2>Tavern Kiosk: Pay With Notes in One Transaction</h2>
-          <p class="hint">You send notes with the <code>Buy</code> call. The kiosk hands them to MintMark, which burns them and pays the shop in GNOT from that series' vault. No approve step, no second transaction. The shop's payout address is set by the voucher issuer, so a kiosk cannot redirect the money.</p>
+          <p class="hint">Attach notes to <code>Buy</code>. The kiosk passes a scoped <code>BankerTypeOriginSend</code> banker to MintMark, which burns the notes and pays the shop's issuer-bound address in GNOT inside the same transaction. No approve step.</p>
         </div>
-        <a id="gnowebKioskLink" class="link-pill" target="_blank" rel="noopener">Open Kiosk in Gnoweb &nearr;</a>
+        <a id="gnowebKioskLink" class="inline-link" href="https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2" target="_blank" rel="noopener">Open Kiosk in Gnoweb &nearr;</a>
+      </div>
+
+      <div class="tour-inline" aria-label="Try the loop in three steps">
+        <ol class="tour-steps">
+          <li id="tourStep1"><strong>Get notes.</strong> Select <em>brew</em>, set 10 units and press <em>Mint via Adena</em>. A sponsor pays 50% of the backing, so you pay 5,000 ugnot.</li>
+          <li id="tourStep2"><strong>Spend them.</strong> Press <em>Pay 10 brew with Adena</em> on "Cup of Water". One transaction: your notes burn and the shop receives 10,000 ugnot.</li>
+          <li><strong>Check the receipt.</strong> It appears in the receipts table below and on Gnoweb with no backend.</li>
+        </ol>
+        <p id="walletBalances" class="hint">Connect Adena to see your GNOT and note balances.</p>
       </div>
 
       <div id="kioskMenu" class="kiosk-grid"></div>
       <p id="kioskNotice" class="footnote" aria-live="polite"></p>
 
       <div class="receipts-wrap">
-        <h3>Receipts (read live from the chain)</h3>
-        <p class="hint">Each receipt locks in the note's rate at its purchase block. Menu payouts above use the current block and fall over time for demurrage notes.</p>
+        <h3>On-Chain Kiosk Receipts</h3>
+        <p class="hint">Each receipt locks in the note's rate at its purchase block. Menu payouts above track the active block height.</p>
         <table class="audit-table">
           <thead>
             <tr>
@@ -194,7 +232,7 @@
   </main>
 
   <footer class="footer container">
-    <span>MintMark &middot; Static page, no backend: it reads the realms straight from the Onyx RPC.</span>
+    <span>MintMark &middot; Static companion page reading <code>mintmark/v2</code> and <code>mintmark_kiosk/v2</code> over ABCI <code>vm/qrender</code> with instant verified snapshot fallback.</span>
     <span id="walletBadge">Wallet: Not connected</span>
   </footer>
 
