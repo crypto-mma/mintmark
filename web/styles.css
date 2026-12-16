@@ -524,9 +524,14 @@ body {
   cursor: pointer;
 }
 
-.link-btn:hover {
+.link-btn:hover:not(:disabled) {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.link-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
 }
 
 /* Tactile Engraved Sovereign Banknote Specimen (Bearer Certificate) */
@@ -1579,6 +1584,448 @@ input[type="range"].treasury-slider::-moz-range-thumb {
   margin-top: 4px;
 }
 
+/* Compact 1-TX vs ERC-20 2-TX Comparison Card (Kiosk & Receipts) */
+.onetx-compare-card {
+  background: #faf8f3;
+  border: 1px solid var(--outline-variant);
+  border-left: 3px solid #0f5132;
+  border-radius: var(--radius-sm);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.onetx-compare-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+
+.onetx-compare-title-wrap {
+  min-width: 0;
+}
+
+.onetx-compare-eyebrow {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #b68938;
+  font-weight: 600;
+}
+
+.onetx-compare-title {
+  margin: 2px 0 0;
+  font-family: var(--serif);
+  font-size: 21px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--on-surface);
+}
+
+.onetx-compare-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.onetx-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--surface-container-low);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+
+.onetx-pill.is-emerald {
+  background: rgba(15, 81, 50, 0.09);
+  border-color: rgba(15, 81, 50, 0.35);
+  color: #0f5132;
+  font-weight: 600;
+}
+
+.onetx-pill.is-brass {
+  background: rgba(182, 137, 56, 0.12);
+  border-color: rgba(182, 137, 56, 0.42);
+  color: var(--secondary);
+  font-weight: 600;
+}
+
+.onetx-compare-grid {
+  border-top: 1px solid var(--outline-variant);
+  border-bottom: 1px solid var(--outline-variant);
+  min-width: 0;
+}
+
+.onetx-grid-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1.15fr);
+  border-bottom: 1px solid rgba(192, 201, 194, 0.65);
+  align-items: stretch;
+}
+
+.onetx-grid-row:last-child {
+  border-bottom: none;
+}
+
+.onetx-grid-row.is-header {
+  background: var(--surface-container-low);
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.onetx-grid-row.is-header > div {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 16px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  padding: 8px 12px;
+}
+
+.onetx-grid-row.is-header .onetx-col-gno {
+  color: #0f5132;
+  background: rgba(15, 81, 50, 0.06);
+}
+
+.onetx-col-metric,
+.onetx-col-legacy,
+.onetx-col-gno {
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 19px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.onetx-col-metric {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--on-surface);
+  letter-spacing: 0.02em;
+}
+
+.onetx-col-legacy {
+  color: var(--on-surface-variant);
+  border-left: 1px solid rgba(192, 201, 194, 0.55);
+}
+
+.onetx-col-gno {
+  color: var(--on-surface);
+  background: rgba(15, 81, 50, 0.045);
+  border-left: 1px solid rgba(15, 81, 50, 0.22);
+}
+
+.onetx-col-gno strong {
+  color: #0f5132;
+}
+
+.onetx-col-legacy code,
+.onetx-col-gno code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  background: rgba(0, 50, 34, 0.06);
+  padding: 0 4px;
+  border-radius: 2px;
+  color: var(--primary);
+}
+
+.onetx-mobile-tag {
+  display: none;
+}
+
+/* Confirmed TX Proofs Ledger + Expandable On-Chain Event Log Drawers */
+.proof-ledger-head {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.3fr) 108px minmax(0, 2fr) 92px;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 9px 12px;
+  background: var(--surface-container-low);
+  border-top: 1px solid var(--outline-variant);
+  border-bottom: 1px solid var(--outline-variant);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.proof-ledger-head .num {
+  text-align: right;
+}
+
+.proof-ledger {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.proof-item {
+  border-bottom: 1px solid var(--outline-variant);
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.proof-item:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.proof-row-main {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.3fr) 108px minmax(0, 2fr) 92px;
+  gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+
+.proof-title-cell {
+  min-width: 0;
+}
+
+.proof-name {
+  display: block;
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.proof-gas-sub {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+.proof-block-cell {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.proof-outcome-cell {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.proof-link-cell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tx-events-drawer {
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--surface-container-low);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.tx-events-drawer[open] {
+  border-color: rgba(15, 81, 50, 0.35);
+  background: #faf8f3;
+}
+
+.tx-events-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--primary);
+  user-select: none;
+}
+
+.tx-events-summary::-webkit-details-marker {
+  display: none;
+}
+
+.tx-events-summary:hover {
+  background: rgba(15, 81, 50, 0.05);
+}
+
+.tx-events-toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tx-events-caret {
+  display: inline-block;
+  width: 10px;
+  font-size: 10px;
+  color: var(--secondary);
+  transition: transform 150ms ease;
+}
+
+.tx-events-drawer[open] .tx-events-caret {
+  transform: rotate(90deg);
+}
+
+.tx-events-count-pill {
+  padding: 1px 6px;
+  border: 1px solid rgba(182, 137, 56, 0.4);
+  border-radius: var(--radius-sm);
+  background: rgba(182, 137, 56, 0.1);
+  color: var(--secondary);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tx-events-body {
+  border-top: 1px solid var(--outline-variant);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #faf8f3;
+  min-width: 0;
+}
+
+.tx-events-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--outline-variant);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+.tx-events-meta-left {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.tx-hash-code {
+  word-break: break-all;
+  color: var(--on-surface);
+}
+
+.tx-events-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tx-event-row {
+  background: var(--surface-container-lowest);
+  border: 1px solid rgba(192, 201, 194, 0.75);
+  border-left: 2.5px solid #0f5132;
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.tx-event-row.is-bank {
+  border-left-color: #b68938;
+}
+
+.tx-event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.tx-event-name {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f5132;
+  word-break: break-word;
+}
+
+.tx-event-row.is-bank .tx-event-name {
+  color: var(--secondary);
+}
+
+.tx-event-pkg {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--on-surface-variant);
+  word-break: break-all;
+}
+
+.tx-event-attrs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 17px;
+  color: var(--on-surface);
+  min-width: 0;
+}
+
+.tx-attr-pair {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+  word-break: break-all;
+}
+
+.tx-attr-k {
+  color: var(--on-surface-variant);
+}
+
+.tx-attr-v {
+  color: var(--on-surface);
+  font-weight: 500;
+}
+
 /* RPC Inspector */
 .inspector-grid {
   display: grid;
@@ -1752,6 +2199,70 @@ input[type="range"].treasury-slider::-moz-range-thumb {
   .kiosk-grid,
   .inspector-grid {
     grid-template-columns: 1fr;
+  }
+
+  .proof-ledger-head {
+    display: none;
+  }
+
+  .proof-row-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .proof-link-cell {
+    text-align: left;
+  }
+
+  .onetx-grid-row.is-header {
+    display: none;
+  }
+
+  .onetx-grid-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 0;
+    gap: 6px;
+  }
+
+  .onetx-col-metric {
+    padding: 0 2px;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--primary);
+  }
+
+  .onetx-col-legacy,
+  .onetx-col-gno {
+    border-left: none;
+    border: 1px solid rgba(192, 201, 194, 0.7);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 12.5px;
+    line-height: 18px;
+  }
+
+  .onetx-col-gno {
+    border-color: rgba(15, 81, 50, 0.3);
+  }
+
+  .onetx-mobile-tag {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 1px 5px;
+    border-radius: 2px;
+    background: var(--surface-container-high);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--on-surface-variant);
+  }
+
+  .onetx-mobile-tag.is-gno {
+    background: rgba(15, 81, 50, 0.12);
+    color: #0f5132;
   }
 }
 
@@ -1986,8 +2497,22 @@ input[type="range"].treasury-slider::-moz-range-thumb {
   }
 
   .editorial-card,
-  .kiosk-card {
+  .kiosk-card,
+  .onetx-compare-card {
     padding: 18px 16px;
+  }
+
+  .onetx-compare-title {
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .proof-item {
+    padding: 12px 0;
+  }
+
+  .tx-events-body {
+    padding: 10px;
   }
 
   .footer-inner {

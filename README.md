@@ -8,6 +8,28 @@ Prepaid community vouchers on Gno.land. An issuer locks GNOT in a vault and gets
 **Code:** https://github.com/crypto-mma/mintmark
 **Demo video (1:45 1080p YouTube demo with English narration, calm BGM, and captions):** https://youtu.be/pWtjB4459ME
 
+## ERC-20 2-TX (`approve` + `transferFrom`) vs Gno Native Coin 1-TX (0-Approve Atomic Settlement)
+
+MintMark issues vouchers as first-class native bank coins (`BankerTypeRealmIssue`) locked in isolated per-series vaults (`cur.Sub("s/"+symbol)`). At checkout, the buyer attaches notes directly to `kiosk.Buy` (`BankerTypeOriginSend`), burning the notes and paying the issuer-bound merchant in GNOT in one atomic transaction.
+
+| Dimension | ERC-20 / GRC-20 2-TX (`approve` + `transferFrom`) | MintMark on Gno.land 1-TX (Native Coin) |
+| --- | --- | --- |
+| **Transactions required** | `2 TXs` (`approve` + `transferFrom`) | `1 TX` (`50%` fewer user signatures; native coin attached via `BankerTypeOriginSend` / `OriginSend`) |
+| **Approval attack surface** | Unlimited ERC-20 allowance and front-run window | `0` `approve()` calls (banker scoped strictly to coins attached to the call) |
+| **Failure recovery** | Orphaned approval stays open if step 2 reverts | Single-TX atomic revert (all-or-nothing burn and GNOT payout) |
+| **Merchant payout routing** | Mutable recipient or intermediary custody | Issuer-bound payout address (`AddMerchant`) paid from isolated `cur.Sub("s/"+symbol)` vault |
+| **Verified `onyx-1` gas / test proof** | 2 separate signatures + allowance storage write | `16.49M` median kiosk gas (`p50 = 16,491,832`, `mean = 16,773,046.7`, `n=3`, `0` failures); `57/57` `gno test` PASS ([bench/results.json](bench/results.json)) |
+
+### Confirmed `onyx-1` Lifecycle Event Ledger (`Mint` -> `Kiosk 1-TX Buy` -> `60% Floor Redeem`)
+
+All three lifecycle transactions below are live on `onyx-1` (`mintmark/v2` realm `g17s7jujl8a5a6zlvhyyl6que3s5pja5rw03n4pj`, `mintmark_kiosk/v2` realm `g1eknpfmggls35nnxsjj4jf02du53qlspeucdgl7`). Open any GnoScan link and expand the **Events** tab to verify these exact emitted events on chain:
+
+| Lifecycle step | Block / Gas | GnoScan TX | Verified on-chain event log excerpt (`onyx-1`) |
+| --- | --- | --- | --- |
+| **1. Co-Funded Mint** `CoFundMint("brew")` | `#1,745,622` / `11,567,801` | [19vMcpUfWd...](https://gnoscan.io/transactions/details?txhash=19vMcpUfWdCNV7zeMeHGryFva5h2wSsHt09SJ2cqU9U%3D&chainId=onyx-1) | `MintMarkNotesCoFunded`: `symbol=brew`, `units=1000`, `user_paid=500000`, `sponsor_match=500000`, `recipient=g1exf7...m8a2`; `/bank.TransferEvent`: `500000ugnot` -> `cur.Sub("s/brew")` (`g1ka7w...np0z`) |
+| **2. Kiosk 1-TX Buy** `Buy("mead")` | `#1,745,624` / `16,426,170` | [GCW4JvbQX0...](https://gnoscan.io/transactions/details?txhash=GCW4JvbQX0Wv7%2FG0AYb59hhQzX0AoECGiA0bpk8vLkI%3D&chainId=onyx-1) | `/bank.TransferEvent`: `500/.../mintmark/v2:brew` -> kiosk -> `mintmark/v2` (burned via `RemoveCoin`), `500000ugnot` from `cur.Sub("s/brew")` -> issuer-bound shop (`g1az8y...kldd`); `MintMarkMerchantSettled`: `symbol=brew`, `units=500`, `payout=500000`, `commons=0`; `MintMarkKioskPurchase`: `receipt_id=1`, `item_id=mead`, `ugnot_settled=500000` |
+| **3. 60% Floor Redeem** `Redeem("flash")` (post-expiry) | `#1,745,648` / `13,237,234` | [DKjLMfRQjG...](https://gnoscan.io/transactions/details?txhash=DKjLMfRQjGGmHJ57ocS66ZKYgQpo45zndqn7gq5fF7U%3D&chainId=onyx-1) | `/bank.TransferEvent`: `100/.../mintmark/v2:flash` -> `mintmark/v2` (burned), `60000ugnot` from `cur.Sub("s/flash")` (`g1fu6q...uqgl`) -> holder, `64000ugnot` -> commons (`g18lvl...v864`); `MintMarkNotesRedeemed`: `symbol=flash`, `units=100`, `payout=60000`, `commons=64000`, `rate_bps=6000` |
+
 ## For judges: three links, two minutes
 
 1. **The realm itself, rendered by gnoweb:** https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2. Each series shows its SVG banknote, its vault balance, and whether the vault covers every circulating note.

@@ -266,40 +266,262 @@
 
   const VERIFIED_PROOFS = [
     {
+      id: "adena-freigeld",
       label: 'Adena Mint("freigeld", 100)',
       height: 1760402,
+      gasUsed: 13925433,
+      storageFee: "120,200 ugnot",
       outcome: "Paid exact demurrage price 98,820 ugnot (0 refund) and swept 8,850 ugnot accrued decay to commons",
       txHash: "n+F86KTAlpL75IeJqRZmLurnc+f0RrOTD1IlTDp8SFU=",
+      defaultOpen: false,
+      events: [
+        {
+          kind: "realm",
+          name: "MintMarkNotesMinted",
+          pkg: "mintmark/v2",
+          attrs: [
+            ["symbol", "freigeld"],
+            ["recipient", "g1a65hljdwcz56e2ew7tu9kk7ac3znvjxenw39a2"],
+            ["units", "100"],
+            ["backing", "98,820 ugnot"],
+            ["refund", "0 ugnot"],
+          ],
+        },
+        {
+          kind: "bank",
+          name: "/bank.TransferEvent (Vault Deposit)",
+          pkg: "bank",
+          attrs: [
+            ["coins", "98,820 ugnot"],
+            ["from", "g1a65hl...w39a2 -> mintmark/v2 (g17s7j...n4pj)"],
+            ["vault", 'cur.Sub("s/freigeld") g1d5vezr6kuap6xfddwvxd4y2z79zw3aze3nlavx'],
+          ],
+        },
+        {
+          kind: "bank",
+          name: "/bank.TransferEvent (Commons Sweep)",
+          pkg: "bank",
+          attrs: [
+            ["coins", "8,850 ugnot"],
+            ["from", 'cur.Sub("s/freigeld") g1d5vez...nlavx'],
+            ["to", "commons g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864"],
+          ],
+        },
+      ],
     },
     {
+      id: "adena-grant",
       label: 'Adena Mint("grant", 100)',
       height: 1760407,
+      gasUsed: 13277454,
+      storageFee: "120,200 ugnot",
       outcome: "Paid 100,000 ugnot into grant sub-vault and minted 100 native grant notes to Chrome Adena wallet",
       txHash: "COlga9tG8nO7xS/2ErcwazU7SSN+DaF3gSxEw5dhCy0=",
+      defaultOpen: false,
+      events: [
+        {
+          kind: "realm",
+          name: "MintMarkNotesMinted",
+          pkg: "mintmark/v2",
+          attrs: [
+            ["symbol", "grant"],
+            ["recipient", "g1a65hljdwcz56e2ew7tu9kk7ac3znvjxenw39a2"],
+            ["units", "100"],
+            ["backing", "100,000 ugnot"],
+            ["refund", "0 ugnot"],
+          ],
+        },
+        {
+          kind: "bank",
+          name: "/bank.TransferEvent (Vault Deposit)",
+          pkg: "bank",
+          attrs: [
+            ["coins", "100,000 ugnot"],
+            ["from", "g1a65hl...w39a2 -> mintmark/v2 (g17s7j...n4pj)"],
+            ["vault", 'cur.Sub("s/grant") g1uslrfh0f26zufez8dzj33dd9uwqr955hwcekzv'],
+          ],
+        },
+      ],
     },
     {
+      id: "adena-brew",
       label: 'Adena CoFundMint("brew", 100)',
       height: 1760410,
+      gasUsed: 13396206,
+      storageFee: "120,000 ugnot",
       outcome: "Paid 50,000 ugnot + 50,000 ugnot sponsor match from brew pool, minting 100 merchant-only brew notes",
       txHash: "sw22ip2PuYgsB9HSsFcYVO+jV0yxtbvCDmzVDcGyszA=",
+      defaultOpen: false,
+      events: [
+        {
+          kind: "realm",
+          name: "MintMarkNotesCoFunded",
+          pkg: "mintmark/v2",
+          attrs: [
+            ["symbol", "brew"],
+            ["recipient", "g1a65hljdwcz56e2ew7tu9kk7ac3znvjxenw39a2"],
+            ["units", "100"],
+            ["user_paid", "50,000 ugnot"],
+            ["sponsor_match", "50,000 ugnot"],
+          ],
+        },
+        {
+          kind: "bank",
+          name: "/bank.TransferEvent (Vault Deposit)",
+          pkg: "bank",
+          attrs: [
+            ["coins", "50,000 ugnot"],
+            ["from", "g1a65hl...w39a2 -> mintmark/v2 (g17s7j...n4pj)"],
+            ["vault", 'cur.Sub("s/brew") g1ka7wsx50ew29mf9xf34w7jj2uyc2yypqavnp0z'],
+          ],
+        },
+      ],
     },
     {
+      id: "kiosk-buy-mead",
       label: '1-Tx Kiosk Buy("mead")',
       height: 1745624,
+      gasUsed: 16426170,
+      storageFee: "294,700 ugnot",
       outcome: "500 brew burned and 500,000 ugnot settled to issuer-bound shop address in 1 TX (0 approve calls)",
       txHash: "GCW4JvbQX0Wv7/G0AYb59hhQzX0AoECGiA0bpk8vLkI=",
+      defaultOpen: true,
+      events: [
+        {
+          kind: "bank",
+          name: "/bank.TransferEvent (1-TX Note Attach & Burn Return)",
+          pkg: "bank",
+          attrs: [
+            ["coins", "500/gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:brew"],
+            ["route", "buyer g1exf7...m8a2 -> kiosk g1eknp...dgl7 -> mintmark/v2 g17s7j...n4pj (RemoveCoin)"],
+          ],
+        },
+        {
+          kind: "bank",
+          name: "/bank.TransferEvent (Issuer-Bound Shop Payout)",
+          pkg: "bank",
+          attrs: [
+            ["coins", "500,000 ugnot"],
+            ["from", 'cur.Sub("s/brew") g1ka7wsx50ew29mf9xf34w7jj2uyc2yypqavnp0z'],
+            ["payout_to", "g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd"],
+          ],
+        },
+        {
+          kind: "realm",
+          name: "MintMarkMerchantSettled",
+          pkg: "mintmark/v2",
+          attrs: [
+            ["symbol", "brew"],
+            ["merchant_realm", "g1eknpfmggls35nnxsjj4jf02du53qlspeucdgl7"],
+            ["payout_to", "g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd"],
+            ["units", "500"],
+            ["payout", "500,000 ugnot"],
+            ["commons", "0 ugnot"],
+          ],
+        },
+        {
+          kind: "realm",
+          name: "MintMarkKioskPurchase",
+          pkg: "mintmark_kiosk/v2",
+          attrs: [
+            ["receipt_id", "1"],
+            ["item_id", "mead"],
+            ["buyer", "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2"],
+            ["merchant", "g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd"],
+            ["symbol", "brew"],
+            ["units", "500"],
+            ["ugnot_settled", "500,000 ugnot"],
+          ],
+        },
+      ],
     },
     {
+      id: "late-mint-flash",
       label: 'Late Demurrage Mint("flash", 100)',
       height: 1745637,
+      gasUsed: 13718523,
+      storageFee: "119,900 ugnot",
       outcome: "Kept 78,000 ugnot current backing, refunded 22,000 ugnot change, swept 100,000 ugnot decay to commons",
       txHash: "TfKb021ffLCQLAA2ApdPKu84fCfDvjv+wEP2dle0780=",
+      defaultOpen: false,
+      events: [
+        {
+          kind: "realm",
+          name: "MintMarkNotesMinted",
+          pkg: "mintmark/v2",
+          attrs: [
+            ["symbol", "flash"],
+            ["recipient", "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2"],
+            ["units", "100"],
+            ["backing", "78,000 ugnot"],
+            ["refund", "22,000 ugnot"],
+          ],
+        },
+        {
+          kind: "bank",
+          name: "/bank.TransferEvent (Current-Value Backing + Instant Refund)",
+          pkg: "bank",
+          attrs: [
+            ["sent", "100,000 ugnot"],
+            ["locked_vault", '78,000 ugnot -> cur.Sub("s/flash") g1fu6q9y9jlhxvdh0xfr7454unmtns6u0fwhuqgl'],
+            ["refund_to_caller", "22,000 ugnot -> g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2"],
+          ],
+        },
+        {
+          kind: "bank",
+          name: "/bank.TransferEvent (Commons Sweep)",
+          pkg: "bank",
+          attrs: [
+            ["coins", "100,000 ugnot"],
+            ["from", 'cur.Sub("s/flash") g1fu6q9...huqgl'],
+            ["to", "commons g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864"],
+          ],
+        },
+      ],
     },
     {
+      id: "floor-redeem-flash",
       label: 'Post-Expiry Floor Redeem("flash", 100)',
       height: 1745648,
+      gasUsed: 13237234,
+      storageFee: "120,100 ugnot",
       outcome: "Paid 60,000 ugnot at permanent 60% floor after expiry and swept 64,000 ugnot decay to commons",
       txHash: "DKjLMfRQjGGmHJ57ocS66ZKYgQpo45zndqn7gq5fF7U=",
+      defaultOpen: false,
+      events: [
+        {
+          kind: "bank",
+          name: "/bank.TransferEvent (Note Burn Return)",
+          pkg: "bank",
+          attrs: [
+            ["coins", "100/gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:flash"],
+            ["from", "g1exf7...m8a2 -> mintmark/v2 g17s7j...n4pj (RemoveCoin)"],
+          ],
+        },
+        {
+          kind: "bank",
+          name: "/bank.TransferEvent (60% Floor Payout + Commons Sweep)",
+          pkg: "bank",
+          attrs: [
+            ["holder_payout", "60,000 ugnot -> g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2"],
+            ["commons_sweep", "64,000 ugnot -> g18lvlquc4gxdd5rh6n6jf5udumzns0hzuszv864"],
+            ["vault", 'cur.Sub("s/flash") g1fu6q9y9jlhxvdh0xfr7454unmtns6u0fwhuqgl'],
+          ],
+        },
+        {
+          kind: "realm",
+          name: "MintMarkNotesRedeemed",
+          pkg: "mintmark/v2",
+          attrs: [
+            ["symbol", "flash"],
+            ["holder", "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2"],
+            ["units", "100"],
+            ["payout", "60,000 ugnot"],
+            ["commons", "64,000 ugnot"],
+            ["rate_bps", "6000 (60.0% floor)"],
+          ],
+        },
+      ],
     },
   ];
 
@@ -349,6 +571,8 @@
     isV2: true,
     isLive: false,
     loadSeq: 0,
+    refreshResetTimer: null,
+    proofDrawerOpen: Object.fromEntries(VERIFIED_PROOFS.map((p) => [p.id, Boolean(p.defaultOpen)])),
   };
 
   const $ = (id) => document.getElementById(id);
@@ -665,14 +889,66 @@
   function renderProofs() {
     const el = $("proofRows");
     if (el) {
-      el.innerHTML = VERIFIED_PROOFS.map(
-        (p) => `<tr>
-          <td><strong>${escHTML(p.label)}</strong></td>
-          <td class="mono-nowrap">#${fmtInt(p.height)}</td>
-          <td>${escHTML(p.outcome)}</td>
-          <td class="num"><a class="inline-link" href="${gnoScanTxURL(p.txHash)}" target="_blank" rel="noopener">GnoScan &nearr;</a></td>
-        </tr>`
-      ).join("");
+      el.innerHTML = VERIFIED_PROOFS.map((p) => {
+        const isOpen = Boolean(state.proofDrawerOpen[p.id]);
+        const evRows = (p.events || [])
+          .map((ev) => {
+            const attrsHtml = (ev.attrs || [])
+              .map(
+                ([k, v]) =>
+                  `<span class="tx-attr-pair"><span class="tx-attr-k">${escHTML(k)}=</span><span class="tx-attr-v">${escHTML(v)}</span></span>`
+              )
+              .join("");
+            return `<div class="tx-event-row ${ev.kind === "bank" ? "is-bank" : ""}">
+              <div class="tx-event-head">
+                <span class="tx-event-name">${escHTML(ev.name)}</span>
+                <span class="tx-event-pkg">${escHTML(ev.pkg)}</span>
+              </div>
+              <div class="tx-event-attrs">${attrsHtml}</div>
+            </div>`;
+          })
+          .join("");
+
+        return `<article class="proof-item" data-proof-id="${escHTML(p.id)}">
+          <div class="proof-row-main">
+            <div class="proof-title-cell">
+              <strong class="proof-name">${escHTML(p.label)}</strong>
+              <span class="proof-gas-sub tabular-nums">Gas ${fmtInt(p.gasUsed)} &middot; Storage ${escHTML(p.storageFee)}</span>
+            </div>
+            <div class="proof-block-cell tabular-nums">#${fmtInt(p.height)}</div>
+            <div class="proof-outcome-cell">${escHTML(p.outcome)}</div>
+            <div class="proof-link-cell">
+              <a class="inline-link" href="${gnoScanTxURL(p.txHash)}" target="_blank" rel="noopener">GnoScan &nearr;</a>
+            </div>
+          </div>
+          <details class="tx-events-drawer" data-proof-id="${escHTML(p.id)}"${isOpen ? " open" : ""}>
+            <summary class="tx-events-summary">
+              <span class="tx-events-toggle-left">
+                <span class="tx-events-caret" aria-hidden="true">&#9656;</span>
+                <span>Inspect Events</span>
+              </span>
+              <span class="tx-events-count-pill tabular-nums">${(p.events || []).length} On-Chain Events</span>
+            </summary>
+            <div class="tx-events-body">
+              <div class="tx-events-meta">
+                <div class="tx-events-meta-left tabular-nums">
+                  <span>Block #${fmtInt(p.height)}</span>
+                  <span>TX: <code class="tx-hash-code">${escHTML(p.txHash)}</code></span>
+                </div>
+                <a class="inline-link" href="${gnoScanTxURL(p.txHash)}" target="_blank" rel="noopener">Verify on GnoScan &nearr;</a>
+              </div>
+              <div class="tx-events-list">${evRows}</div>
+            </div>
+          </details>
+        </article>`;
+      }).join("");
+
+      el.querySelectorAll(".tx-events-drawer").forEach((drawer) => {
+        drawer.addEventListener("toggle", () => {
+          const id = drawer.getAttribute("data-proof-id");
+          if (id) state.proofDrawerOpen[id] = drawer.open;
+        });
+      });
     }
 
     const pkgEl = $("packageRows");
@@ -1150,7 +1426,50 @@
     renderAll();
   }
 
-  async function refreshLiveRPC() {
+  function setRefreshButtonsState(mode, chainId, height) {
+    const quickBtn = $("refreshBtnQuick");
+    const mainBtn = $("refreshBtn");
+    if (state.refreshResetTimer) {
+      clearTimeout(state.refreshResetTimer);
+      state.refreshResetTimer = null;
+    }
+    if (mode === "loading") {
+      if (quickBtn) {
+        quickBtn.disabled = true;
+        quickBtn.textContent = `Refreshing ${chainId}...`;
+      }
+      if (mainBtn) {
+        mainBtn.disabled = true;
+        mainBtn.textContent = `Refreshing ${chainId}...`;
+      }
+    } else if (mode === "synced") {
+      const tag = `Synced #${fmtInt(height)}`;
+      if (quickBtn) {
+        quickBtn.disabled = false;
+        quickBtn.textContent = tag;
+      }
+      if (mainBtn) {
+        mainBtn.disabled = false;
+        mainBtn.textContent = tag;
+      }
+      state.refreshResetTimer = setTimeout(() => {
+        if (quickBtn) quickBtn.textContent = "Refresh RPC";
+        if (mainBtn) mainBtn.textContent = "Refresh Live RPC";
+        state.refreshResetTimer = null;
+      }, 2600);
+    } else {
+      if (quickBtn) {
+        quickBtn.disabled = false;
+        quickBtn.textContent = "Refresh RPC";
+      }
+      if (mainBtn) {
+        mainBtn.disabled = false;
+        mainBtn.textContent = "Refresh Live RPC";
+      }
+    }
+  }
+
+  async function refreshLiveRPC(isManual = false) {
     const seq = ++state.loadSeq;
     const net = NETWORKS[state.network];
     state.deployAddr = $("deployAddrInput").value.trim() || DEFAULT_V2_ADDR;
@@ -1160,8 +1479,14 @@
       applyVerifiedSnapshot();
     }
 
+    if (isManual) {
+      setRefreshButtonsState("loading", net.chainId, 0);
+    }
+
     $("rpcDot").className = "status-dot is-sync";
-    $("rpcStatus").textContent = isDefaultOnyx
+    $("rpcStatus").textContent = isManual
+      ? `Refreshing ${net.chainId}...`
+      : isDefaultOnyx
       ? `Verified onyx-1 #${fmtInt(VERIFIED_MM_SNAPSHOT.height)} (${SNAPSHOT_TIMESTAMP}) \u00b7 1,250,000 ugnot settled (3 receipts) \u00b7 184,850 ugnot commons \u00b7 syncing RPC...`
       : `Querying ${net.rpc} (6s timeout)...`;
 
@@ -1204,6 +1529,7 @@
       const settledVal = kkData?.totalSettledUgnot ?? mmData.totals.kioskSettledUgnot;
       const receiptCnt = kkData?.receiptCount ?? (kkData?.receipts?.length || 0);
       $("rpcStatus").textContent = `Live ${mmData.chainId} #${fmtInt(mmData.height)} \u00b7 ${fmtInt(settledVal)} ugnot settled (${receiptCnt} receipts) \u00b7 ${fmtInt(mmData.totals.commonsPaidUgnot)} ugnot commons`;
+      setRefreshButtonsState(isManual ? "synced" : "idle", mmData.chainId, mmData.height);
       syncSliderToSeries();
       renderAll();
       if (state.adenaAddr) loadBalances();
@@ -1212,6 +1538,7 @@
       if (!state.mmData || isDefaultOnyx) {
         applyVerifiedSnapshot();
       }
+      setRefreshButtonsState("idle", net.chainId, 0);
       $("rpcDot").className = "status-dot is-warn";
       $("rpcStatus").textContent = isDefaultOnyx
         ? "Verified onyx-1 #1,760,791 \u00b7 1,250,000 ugnot paid to shops (3 receipts) \u00b7 184,850 ugnot commons"
@@ -1375,8 +1702,8 @@
     refreshLiveRPC();
   });
 
-  $("refreshBtn").addEventListener("click", refreshLiveRPC);
-  $("refreshBtnQuick").addEventListener("click", refreshLiveRPC);
+  $("refreshBtn").addEventListener("click", () => refreshLiveRPC(true));
+  $("refreshBtnQuick").addEventListener("click", () => refreshLiveRPC(true));
 
   $("deployAddrInput").addEventListener("change", () => {
     state.userMovedSlider = false;

@@ -382,6 +382,53 @@
         </div>
       </div>
 
+      <!-- Compact 1-TX vs ERC-20 2-TX Architecture Comparison Card -->
+      <section class="onetx-compare-card" id="oneTxCompareCard" aria-label="Why Gno 1-TX beats ERC-20 2-TX">
+        <div class="onetx-compare-head">
+          <div class="onetx-compare-title-wrap">
+            <span class="onetx-compare-eyebrow">Native Coin Settlement Benchmark</span>
+            <h2 class="onetx-compare-title">Why Gno 1-TX Beats ERC-20 2-TX</h2>
+          </div>
+          <div class="onetx-compare-pills tabular-nums">
+            <span class="onetx-pill is-emerald">0 approve() Calls</span>
+            <span class="onetx-pill is-brass">16.49M Median Gas</span>
+            <span class="onetx-pill">57/57 Tests PASS</span>
+          </div>
+        </div>
+
+        <div class="onetx-compare-grid" role="table" aria-label="ERC-20 2-TX versus Gno Native Coin 1-TX comparison">
+          <div class="onetx-grid-row is-header" role="row">
+            <div class="onetx-col-metric" role="columnheader">Dimension</div>
+            <div class="onetx-col-legacy" role="columnheader">ERC-20 / GRC-20 (2 TX)</div>
+            <div class="onetx-col-gno" role="columnheader">Gno Native Coin (1 TX &middot; MintMark)</div>
+          </div>
+
+          <div class="onetx-grid-row" role="row">
+            <div class="onetx-col-metric" role="cell">Transactions</div>
+            <div class="onetx-col-legacy" role="cell"><span class="onetx-mobile-tag">ERC-20 2-TX</span>2 TXs (<code>approve</code> + <code>transferFrom</code>)</div>
+            <div class="onetx-col-gno" role="cell"><span class="onetx-mobile-tag is-gno">Gno 1-TX</span><strong>1 TX</strong> &middot; native coin attached directly to <code>Buy</code></div>
+          </div>
+
+          <div class="onetx-grid-row" role="row">
+            <div class="onetx-col-metric" role="cell">Allowance Risk</div>
+            <div class="onetx-col-legacy" role="cell"><span class="onetx-mobile-tag">ERC-20 2-TX</span>Unlimited approve &amp; front-run window</div>
+            <div class="onetx-col-gno" role="cell"><span class="onetx-mobile-tag is-gno">Gno 1-TX</span><strong>0 approve() calls</strong> &middot; scoped to <code>OriginSend</code> envelope</div>
+          </div>
+
+          <div class="onetx-grid-row" role="row">
+            <div class="onetx-col-metric" role="cell">Atomicity</div>
+            <div class="onetx-col-legacy" role="cell"><span class="onetx-mobile-tag">ERC-20 2-TX</span>2-step partial failure leaves open allowance</div>
+            <div class="onetx-col-gno" role="cell"><span class="onetx-mobile-tag is-gno">Gno 1-TX</span><strong>1-TX atomic burn + payout</strong> &middot; all-or-nothing revert</div>
+          </div>
+
+          <div class="onetx-grid-row" role="row">
+            <div class="onetx-col-metric" role="cell">Vault Isolation</div>
+            <div class="onetx-col-legacy" role="cell"><span class="onetx-mobile-tag">ERC-20 2-TX</span>Shared contract pool &amp; mutable recipient</div>
+            <div class="onetx-col-gno" role="cell"><span class="onetx-mobile-tag is-gno">Gno 1-TX</span><strong>Isolated <code>cur.Sub</code> vault</strong> + issuer-bound payout</div>
+          </div>
+        </div>
+      </section>
+
       <div class="kiosk-grid" id="kioskMenu"></div>
       <p class="action-notice" id="kioskNotice" aria-live="polite"></p>
 
@@ -448,26 +495,21 @@
         </div>
       </div>
 
-      <div class="editorial-card">
+      <div class="editorial-card" id="confirmedProofsCard">
         <div class="ledger-head">
           <div>
             <h2 class="section-heading">Confirmed Transaction Proofs (6)</h2>
-            <p class="section-sub">Every hash links directly to the verified transaction on GnoScan (<code>chainId=onyx-1</code>).</p>
+            <p class="section-sub">Expand any transaction below to inspect live-verified <code>onyx-1</code> bank transfers and realm events, or open the hash on GnoScan (<code>chainId=onyx-1</code>).</p>
           </div>
+          <span class="ledger-updated tabular-nums">Events Verified on onyx-1 RPC</span>
         </div>
-        <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Proof</th>
-                <th>Block</th>
-                <th>Verified Outcome</th>
-                <th class="num">Explorer</th>
-              </tr>
-            </thead>
-            <tbody id="proofRows"></tbody>
-          </table>
+        <div class="proof-ledger-head" aria-hidden="true">
+          <span>Proof / Gas</span>
+          <span>Block</span>
+          <span>Verified On-Chain Outcome</span>
+          <span class="num">Explorer</span>
         </div>
+        <div class="proof-ledger" id="proofRows"></div>
       </div>
 
       <div class="editorial-card">
