@@ -4,25 +4,25 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
-  <title>MintMark - Gno.land Digital Banknote Reserve &amp; Demurrage Platform</title>
-  <meta name="description" content="MintMark: reserve-backed civic banknotes and demurrage vouchers on Gno.land, isolated per-series GNOT vaults, and 1-transaction kiosk settlement." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f5132'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23faf8f3' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='none' stroke='%23faf8f3' stroke-width='1.5' stroke-dasharray='2 2'/%3E%3C/svg%3E" />
+  <title>MintMark - Sovereign Civic Banknote Treasury · Gno.land (onyx-1)</title>
+  <meta name="description" content="MintMark: 100% GNOT-collateralized civic banknotes engineered with Gesell demurrage, isolated per-series vaults, and 1-transaction kiosk settlement on Gno.land." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='2' fill='%23fcf9f2' stroke='%23003222' stroke-width='2'/%3E%3Crect x='5.5' y='5.5' width='21' height='21' rx='1' fill='none' stroke='%23003222' stroke-width='0.9' stroke-dasharray='2 2'/%3E%3Cpath d='M10 21V11L16 17L22 11V21' fill='none' stroke='%23003222' stroke-width='2' stroke-linecap='square'/%3E%3Ccircle cx='16' cy='9' r='1.5' fill='%2379590e'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <!-- Sticky Top Navigation -->
   <header class="site-header">
     <div class="header-inner">
       <a class="brand-link" href="#vaults" id="brandHomeLink">
-        <span class="brand-emblem" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
-            <circle cx="12" cy="12" r="9"></circle>
-            <circle cx="12" cy="12" r="5" stroke-dasharray="2 2"></circle>
-            <path d="M12 3v4M12 17v4M3 12h4M17 12h4"></path>
-          </svg>
-        </span>
+        <svg class="brand-crest" aria-hidden="true" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="28" height="28" rx="2" stroke="currentColor" stroke-width="1.5"></rect>
+          <rect x="5" y="5" width="22" height="22" rx="1" stroke="currentColor" stroke-width="0.75" stroke-dasharray="2 2"></rect>
+          <path d="M10 21V11L16 17L22 11V21" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"></path>
+          <circle cx="16" cy="9" r="1.25" fill="#79590e"></circle>
+        </svg>
         <span class="brand-wordmark">MintMark</span>
       </a>
 
@@ -33,75 +33,69 @@
         <button class="nav-tab" type="button" role="tab" aria-selected="false" data-tab="proofs" id="tab-proofs">On-Chain Proofs</button>
       </nav>
 
-      <div class="header-right">
+      <div class="header-actions">
         <div class="status-pill" id="networkStatusPill" title="Live onyx-1 reserve solvency status">
-          <span class="pulse-dot is-sync" id="rpcDot" aria-hidden="true">
-            <span class="pulse-ring"></span>
-            <span class="pulse-core"></span>
-          </span>
+          <span class="status-dot is-sync" id="rpcDot" aria-hidden="true"></span>
           <span class="tabular-nums" id="headerNetText">onyx-1 &middot; 100%<span class="hide-xs"> Solvent</span></span>
         </div>
-        <button class="btn btn-outline btn-header" type="button" id="adenaBtn"><span class="hide-xs">Connect </span>Adena</button>
+        <button class="btn btn-primary btn-header" type="button" id="adenaBtn">
+          <span class="hide-xs">Connect </span>Adena
+        </button>
       </div>
     </div>
   </header>
 
   <main class="main-container" id="appMain" data-active-tab="vaults">
-    <!-- Vaults & Notes + Demurrage Lab Shared Grid -->
+    <!-- Vaults & Notes + Demurrage Lab Shared Workspace -->
     <div class="vaults-lab-grid" id="vaultsLabGrid">
       <!-- Dedicated Header shown on Demurrage Lab Tab -->
       <section class="lab-header-bar" id="labHeader" aria-label="Demurrage Lab controls">
-        <div>
-          <span class="eyebrow-pill">
-            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M12 7v5l3 2"></path>
-            </svg>
-            Exact BigInt Mirror of p/banknote/math.gno
-          </span>
+        <div class="lab-header-copy">
+          <div class="eyebrow-badge">
+            <span>Exact BigInt Mirror &middot; p/banknote/math.gno</span>
+          </div>
           <h1 class="panel-hero-title">Demurrage &amp; Reserve Math Lab</h1>
           <p class="panel-hero-desc">Compare all four live <code>onyx-1</code> series across block heights. Integer-exact quotes guarantee zero dust between holder payout and commons sweep.</p>
         </div>
         <div class="series-pill-row" id="labSeriesPills" role="group" aria-label="Select banknote series"></div>
       </section>
 
-      <!-- Hero Left Column (7 cols on Vaults & Notes) -->
-      <section id="heroIntro" aria-label="Treasury overview">
-        <div>
-          <span class="eyebrow-pill">
-            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3z"></path>
-              <path d="M9.2 12.2l1.9 1.9 3.8-4.2"></path>
-            </svg>
-            Gno.land Sovereign Treasury
-          </span>
-          <h1 class="hero-heading">Reserve-Backed Civic Banknotes with Built-In Velocity</h1>
+      <!-- Hero Left Column (5 of 12 cols on Vaults & Notes) -->
+      <section id="heroIntro" class="hero-intro" aria-label="Treasury overview">
+        <div class="eyebrow-badge">
+          <span>Sovereign Reserve Protocol</span>
+        </div>
+        <h1 class="hero-heading">Reserve-Backed Civic Banknotes with Built-In Velocity</h1>
+        <p class="hero-lead">
+          100% GNOT-collateralized bearer notes engineered with Gesell demurrage to keep civic liquidity circulating.
+        </p>
+
+        <!-- Single Horizontal Hairline-Bordered Treasury Readout Strip -->
+        <div class="treasury-strip" aria-label="Treasury reserve summary">
+          <div class="strip-metric">
+            <span class="strip-value is-primary tabular-nums" id="kpiVault">4,419,970 ugnot</span>
+            <span class="strip-label">Total Reserves</span>
+          </div>
+          <span class="strip-sep" aria-hidden="true">&middot;</span>
+          <div class="strip-metric">
+            <span class="strip-value is-primary tabular-nums" id="solvencyPill">100%+</span>
+            <span class="strip-label">Solvency</span>
+          </div>
+          <span class="strip-sep" aria-hidden="true">&middot;</span>
+          <div class="strip-metric">
+            <span class="strip-value tabular-nums" id="kpiSeries">4</span>
+            <span class="strip-label">Active Series</span>
+          </div>
+          <span class="strip-sep" aria-hidden="true">&middot;</span>
+          <div class="strip-metric">
+            <span class="strip-value tabular-nums" id="kpiProofs">6</span>
+            <span class="strip-label">On-Chain Proofs</span>
+          </div>
         </div>
 
-        <div class="kpi-grid">
-          <div class="kpi-tile">
-            <p class="kpi-label">Total Reserves</p>
-            <p class="kpi-value is-primary" id="kpiVault">4,419,970 ugnot</p>
-          </div>
-          <div class="kpi-tile">
-            <p class="kpi-label">Vault Solvency</p>
-            <p class="kpi-value is-emerald" id="solvencyPill">100%+ (4/4)</p>
-          </div>
-          <div class="kpi-tile">
-            <p class="kpi-label">Active Series</p>
-            <p class="kpi-value" id="kpiSeries">4 Series</p>
-          </div>
-          <div class="kpi-tile">
-            <p class="kpi-label">Verified Proofs</p>
-            <p class="kpi-value is-brass" id="kpiProofs">6 GnoScan TXs</p>
-          </div>
-        </div>
-
-        <div class="rpc-meta-line" aria-label="Treasury settlement and RPC source">
-          <div class="rpc-meta-left">
-            <span id="rpcStatus">Verified onyx-1 snapshot (#1,760,791) &middot; 1,250,000 ugnot paid to shops (3 receipts) &middot; 184,850 ugnot swept to commons</span>
-          </div>
-          <div class="rpc-meta-links">
+        <div class="hero-meta-row" aria-label="Verified settlement and RPC sync">
+          <span class="hero-rpc-status" id="rpcStatus">Verified onyx-1 #1,760,791 &middot; 1,250,000 ugnot paid to shops (3 receipts) &middot; 184,850 ugnot commons</span>
+          <div class="hero-meta-links">
             <a class="inline-link" id="gnowebHomeLink" href="https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2" target="_blank" rel="noopener">Gnoweb &nearr;</a>
             <a class="inline-link" id="gnoscanLink" href="https://gnoscan.io/accounts/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2?chainId=onyx-1" target="_blank" rel="noopener">GnoScan &nearr;</a>
             <button class="link-btn" type="button" id="refreshBtnQuick">Refresh RPC</button>
@@ -109,91 +103,138 @@
         </div>
       </section>
 
-      <!-- Hero Right Column: High-Craft Guilloche Digital Banknote Card -->
-      <section id="featuredNoteCard" aria-label="Selected digital banknote instrument">
-        <div class="banknote-outer">
-          <div class="guilloche-frame">
-            <div class="banknote-top">
+      <!-- Hero Right Column (7 of 12 cols): Tactile Engraved Sovereign Banknote Specimen -->
+      <section id="featuredNoteCard" class="featured-note-col" aria-label="Selected sovereign bearer certificate">
+        <div class="bearer-mat">
+          <div class="bearer-frame">
+            <!-- SVG Guilloche Corner Ornaments -->
+            <svg class="guilloche-corner corner-tl" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path d="M1 16C1 7.71573 7.71573 1 16 1M1 10C1 5.02944 5.02944 1 10 1M1 5C1 2.79086 2.79086 1 5 1" stroke="currentColor" stroke-width="0.75"></path>
+            </svg>
+            <svg class="guilloche-corner corner-tr" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path d="M1 16C1 7.71573 7.71573 1 16 1M1 10C1 5.02944 5.02944 1 10 1M1 5C1 2.79086 2.79086 1 5 1" stroke="currentColor" stroke-width="0.75"></path>
+            </svg>
+            <svg class="guilloche-corner corner-bl" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path d="M1 16C1 7.71573 7.71573 1 16 1M1 10C1 5.02944 5.02944 1 10 1M1 5C1 2.79086 2.79086 1 5 1" stroke="currentColor" stroke-width="0.75"></path>
+            </svg>
+            <svg class="guilloche-corner corner-br" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path d="M1 16C1 7.71573 7.71573 1 16 1M1 10C1 5.02944 5.02944 1 10 1M1 5C1 2.79086 2.79086 1 5 1" stroke="currentColor" stroke-width="0.75"></path>
+            </svg>
+
+            <!-- Banknote Header -->
+            <div class="bearer-header">
+              <div class="bearer-header-left">
+                <p class="bearer-eyebrow" id="featuredNoteEyebrow">Bearer Certificate &middot; Gno.land</p>
+                <h2 class="bearer-title" id="featuredNoteTitle">Tavern Commons Freigeld &middot; Series 01</h2>
+              </div>
+              <div class="bearer-header-right">
+                <span class="bearer-serial tabular-nums" id="featuredSerial">MM-01-00850</span>
+                <span class="bearer-backing" id="featuredBackingTag">100% GNOT Backed</span>
+              </div>
+            </div>
+
+            <!-- Banknote Centerpiece: Redeemable Value & Embossed Brass-Gold Seal -->
+            <div class="bearer-center">
+              <div class="bearer-value-col">
+                <span class="bearer-value-label" id="featuredValueLabel">Live Redeemable Value</span>
+                <div class="bearer-value-amount tabular-nums" id="featuredNoteValue">98,790 ugnot</div>
+                <p class="bearer-value-meta tabular-nums" id="featuredFaceMeta">
+                  Face 100,000 ugnot &middot; Rate 98.7% &middot; 100% GNOT Backed
+                </p>
+              </div>
+              <div class="treasury-seal" aria-hidden="true">
+                <div class="treasury-seal-inner">
+                  <span class="seal-top">MintMark</span>
+                  <span class="seal-num" id="sealSeriesNum">01</span>
+                  <span class="seal-bot" id="sealStatus">Solvent</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Banknote Footer -->
+            <div class="bearer-footer">
+              <span class="bearer-issuer" id="featuredIssuerMeta">ISSUER: GNO.LAND/R/G1EXF7...M8A2/MINTMARK/V2</span>
+              <span class="bearer-block tabular-nums" id="featuredBlockMeta">BLOCK #1,760,791</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Integrated Primary CTA & Secondary Link -->
+        <div class="bearer-cta-row">
+          <button class="btn btn-primary btn-cta" type="button" id="adenaMintBtn">
+            Mint 100 freigeld via Adena
+          </button>
+          <a class="gnoweb-link" id="gnowebSeriesLink" href="https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:s/freigeld" target="_blank" rel="noopener">
+            <span>Inspect on Gnoweb</span>
+            <svg class="icon-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <path d="M5.5 14.5L14.5 5.5M7 5.5H14.5V13" stroke-linecap="square" stroke-linejoin="miter"></path>
+            </svg>
+          </a>
+        </div>
+        <p class="action-notice" id="adenaNotice" aria-live="polite"></p>
+      </section>
+
+      <!-- Horizontal Hairline Rule Separating Hero from Workbench -->
+      <div class="workbench-divider" id="workbenchDivider" aria-hidden="true"></div>
+
+      <!-- Workbench Left Column (52%): Live Banknote Series Ledger + Vault Audit -->
+      <section id="seriesPanel" class="ledger-col" aria-label="Live banknote series ledger">
+        <div class="ledger-head">
+          <h2 class="section-heading">Live Banknote Series Ledger</h2>
+          <span class="ledger-updated tabular-nums" id="ledgerUpdatedBlock">Updated Block #1,760,791</span>
+        </div>
+
+        <div class="series-ledger" id="seriesList" role="listbox" aria-label="Banknote series"></div>
+
+        <!-- Selected Series Vault Audit (Hairline Specification Table) -->
+        <div class="vault-audit-block" id="auditPanel" aria-label="Selected series vault audit">
+          <div class="audit-head">
+            <h3 class="audit-title" id="auditHeading">Selected Vault Audit: freigeld</h3>
+            <span class="audit-source tabular-nums" id="dataSourceBadge">Verified snapshot #1,760,791</span>
+          </div>
+          <div class="table-scroll">
+            <table class="audit-table">
+              <tbody id="auditRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Workbench Right Column (48%): Deep Pine Interactive Demurrage Decay Simulator -->
+      <section id="demurrageLabCard" class="simulator-col" aria-label="Interactive demurrage decay simulator">
+        <div class="pine-simulator">
+          <div class="pine-head">
+            <div>
+              <span class="pine-eyebrow" id="simEyebrow">Gesell Velocity Curve</span>
+              <h2 class="pine-title">Interactive Demurrage Decay Simulator</h2>
+            </div>
+            <div class="pine-floor-box">
+              <span class="pine-floor-label" id="simFloorLabel">FLOOR</span>
+              <span class="pine-floor-value tabular-nums" id="simFloorVal">60.0%</span>
+            </div>
+          </div>
+
+          <!-- Precision Financial Graph Stage -->
+          <div class="pine-chart-stage">
+            <svg class="decay-svg" id="decaySvg" viewBox="0 0 400 160" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Demurrage decay velocity curve"></svg>
+          </div>
+
+          <!-- Interactive Range Slider & Readout -->
+          <div class="pine-controls">
+            <div class="pine-readout-row">
               <div>
-                <span class="banknote-eyebrow" id="featuredNoteEyebrow">Gesell Demurrage &middot; freigeld</span>
-                <h2 class="banknote-title" id="featuredNoteTitle">Tavern Commons Freigeld</h2>
+                <span class="pine-metric-label">Simulated Block Height</span>
+                <span class="pine-metric-val tabular-nums" id="simBlockValue">#1,760,791</span>
               </div>
-              <div class="banknote-medallion" aria-hidden="true">
-                <svg class="icon-svg-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
-                  <path d="M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M2 18h20M12 3l9 5H3l9-5z"></path>
-                </svg>
-              </div>
-            </div>
-
-            <div class="banknote-value-band">
-              <div class="banknote-value-row">
-                <span class="banknote-value-label" id="featuredValueLabel">Redeemable (100 freigeld)</span>
-                <span class="banknote-value-amount" id="featuredNoteValue">98,790 ugnot</span>
-              </div>
-              <div class="banknote-sub-meta">
-                <span id="featuredFaceMeta">Face 100,000 ugnot &middot; Rate 98.7%</span>
-                <span id="featuredVaultMeta">Vault 839,970 ugnot &middot; 850 live</span>
+              <div class="pine-readout-right">
+                <span class="pine-metric-label">Redeemable Rate</span>
+                <span class="pine-metric-val is-gold tabular-nums" id="simRateValue">98.7%</span>
               </div>
             </div>
 
-            <div class="banknote-badges">
-              <span class="badge-pill badge-emerald" id="featuredBadgeBacking">
-                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                  <rect x="5" y="11" width="14" height="9" rx="2"></rect>
-                  <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
-                </svg>
-                100% GNOT Backed
-              </span>
-              <span class="badge-pill badge-brass" id="featuredBadgeRule">
-                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9"></circle>
-                  <path d="M12 7v5l3 2"></path>
-                </svg>
-                60.0% Floor &middot; Linear Decay
-              </span>
-            </div>
-
-            <div class="banknote-actions">
-              <button class="btn btn-primary" type="button" id="adenaMintBtn">Mint 100 freigeld via Adena</button>
-              <a class="btn btn-outline" id="gnowebSeriesLink" href="https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:s/freigeld" target="_blank" rel="noopener">Inspect on Gnoweb</a>
-            </div>
-            <p class="banknote-notice" id="adenaNotice" aria-live="polite"></p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Workspace Left Card: Live Banknote Series (4) -->
-      <section class="card" id="seriesPanel" aria-label="Live banknote series">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Live Banknote Series (4)</h2>
-            <p class="card-sub">Isolated sub-account GNOT vaults on <span class="mono" id="seriesChainLabel">onyx-1</span></p>
-          </div>
-          <span class="card-head-mono" id="seriesTotalVault">4,419,970 ugnot</span>
-        </div>
-        <div class="series-list" id="seriesList" role="listbox" aria-label="Banknote series"></div>
-      </section>
-
-      <!-- Workspace Right Card: Interactive Demurrage Decay Simulator -->
-      <section class="card" id="demurrageLabCard" aria-label="Interactive demurrage decay simulator">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Interactive Demurrage Decay Simulator</h2>
-            <p class="card-sub" id="simSubtitle">Linear decay to 60.0% floor &middot; Exact BigInt mirror of p/banknote/math.gno</p>
-          </div>
-          <span class="sim-header-badge" id="simBlockBadge">#1,760,791</span>
-        </div>
-
-        <div class="sim-controls-row">
-          <div class="slider-group">
-            <div class="slider-labels">
-              <span id="simStartBound">Start #1,745,611</span>
-              <span id="simNowBound">Now #1,760,791</span>
-              <span id="simEndBound">Expiry #2,245,611</span>
-            </div>
             <input
               id="simBlockSlider"
-              class="mint-slider"
+              class="treasury-slider"
               type="range"
               min="1745611"
               max="2270611"
@@ -201,66 +242,54 @@
               value="1760791"
               aria-label="Simulated block height"
             />
-          </div>
-          <div class="units-group">
-            <label for="simUnitsInput">Note Units</label>
-            <input id="simUnitsInput" class="text-input" type="number" min="1" max="100000" step="1" value="100" />
-          </div>
-        </div>
 
-        <div class="chart-stage">
-          <canvas id="decayChart" class="decay-canvas" aria-label="Demurrage decay curve chart"></canvas>
-        </div>
-
-        <div class="readout-grid">
-          <div class="readout-card">
-            <p class="readout-label">Current Redeemable Value</p>
-            <p class="readout-value is-emerald" id="simHolder">98,790 ugnot</p>
-            <p class="readout-sub" id="simRateSub">Effective rate: 98.7% of 100,000 ugnot face</p>
+            <div class="pine-bounds tabular-nums">
+              <span id="simStartBound">Start #1,745,611</span>
+              <span id="simNowBound">Now #1,760,791</span>
+              <span id="simEndBound">Expiry #2,245,611</span>
+            </div>
           </div>
-          <div class="readout-card">
-            <p class="readout-label">Carry Fee Decayed to Commons</p>
-            <p class="readout-value is-brass" id="simCommons">1,210 ugnot</p>
-            <p class="readout-sub" id="simCommonsSub">Swept automatically to commons vault</p>
-          </div>
-        </div>
 
-        <p class="invariant-banner" id="simInvariant">98,790 to holder + 1,210 decayed to commons = 100,000 ugnot face value. Minting 100 at this block costs 98,790 ugnot.</p>
-
-        <div class="cli-box">
-          <div class="cli-head">
-            <span>Same action as a <code>gnokey</code> CLI command</span>
-            <button class="btn btn-outline btn-sm" type="button" id="copyCliBtn">Copy CLI</button>
+          <!-- Exact BigInt Holder / Commons Split + Units Input -->
+          <div class="pine-split-section">
+            <div class="pine-units-field">
+              <label class="pine-metric-label" for="simUnitsInput">Note Units</label>
+              <input id="simUnitsInput" class="pine-input tabular-nums" type="number" min="1" max="100000" step="1" value="100" />
+            </div>
+            <div class="pine-split-stat">
+              <span class="pine-metric-label">Holder Payout</span>
+              <span class="pine-split-val tabular-nums" id="simHolder">98,790 ugnot</span>
+              <span class="pine-split-sub tabular-nums" id="simRateSub">98.7% of 100,000 face</span>
+            </div>
+            <div class="pine-split-stat">
+              <span class="pine-metric-label">Commons Sweep</span>
+              <span class="pine-split-val is-gold tabular-nums" id="simCommons">1,210 ugnot</span>
+              <span class="pine-split-sub tabular-nums" id="simCommonsSub">184,850 swept total</span>
+            </div>
           </div>
-          <pre class="cli-pre" id="cliSnippet"><code></code></pre>
-        </div>
-      </section>
 
-      <!-- Compact Selected Series Audit Card (Vaults & Notes Tab) -->
-      <section class="card" id="auditPanel" aria-label="Selected series vault audit">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title" id="auditHeading">Selected Vault Audit: freigeld</h2>
-            <p class="card-sub">Every series isolates its GNOT backing in a dedicated <code>cur.Sub("s/&lt;symbol&gt;")</code> realm sub-account.</p>
+          <p class="pine-invariant tabular-nums" id="simInvariant">
+            98,790 to holder + 1,210 decayed to commons = 100,000 ugnot face value. Minting 100 at this block costs 98,790 ugnot.
+          </p>
+
+          <!-- gnokey CLI Command Box -->
+          <div class="pine-cli-box">
+            <div class="pine-cli-head">
+              <span>Same action via <code>gnokey</code> CLI</span>
+              <button class="pine-copy-btn" type="button" id="copyCliBtn">Copy CLI</button>
+            </div>
+            <pre class="pine-cli-pre" id="cliSnippet"><code></code></pre>
           </div>
-          <span class="badge-pill badge-neutral mono" id="dataSourceBadge">Verified snapshot #1,760,791</span>
-        </div>
-        <div class="table-scroll">
-          <table class="data-table">
-            <tbody id="auditRows"></tbody>
-          </table>
         </div>
       </section>
 
-      <!-- Demurrage Lab Comparison Matrix (Lab Tab) -->
-      <section class="card" id="labMatrixPanel" aria-label="All-series schedule and milestone breakdown">
+      <!-- Demurrage Lab Comparison Matrix (Lab Tab Only) -->
+      <section class="editorial-card lab-matrix-panel" id="labMatrixPanel" aria-label="All-series schedule and milestone breakdown">
         <div class="lab-bottom-grid">
           <div>
-            <div class="card-head">
-              <div>
-                <h2 class="card-title">All 4 Series Comparison</h2>
-                <p class="card-sub">Live vault balances, rules, and redemption rates across deployed series.</p>
-              </div>
+            <div class="ledger-head">
+              <h2 class="section-heading">All 4 Series Comparison</h2>
+              <span class="ledger-updated">Live Vaults</span>
             </div>
             <div class="table-scroll">
               <table class="data-table">
@@ -279,11 +308,9 @@
           </div>
 
           <div>
-            <div class="card-head">
-              <div>
-                <h2 class="card-title" id="milestoneHeading">Block Milestone Schedule: freigeld</h2>
-                <p class="card-sub">Exact BigInt quotes for your current unit input across key block heights.</p>
-              </div>
+            <div class="ledger-head">
+              <h2 class="section-heading" id="milestoneHeading">Block Milestone Schedule: freigeld</h2>
+              <span class="ledger-updated">Exact BigInt</span>
             </div>
             <div class="table-scroll">
               <table class="data-table">
@@ -306,32 +333,37 @@
 
     <!-- Tab 3: Kiosk & Receipts -->
     <section class="tab-panel" id="panel-kiosk" aria-label="Tavern kiosk and receipts">
-      <div class="panel-hero">
+      <div class="panel-header-block">
         <div class="panel-hero-top">
           <div>
-            <span class="eyebrow-pill">One-Transaction Native Coin Checkout</span>
+            <div class="eyebrow-badge">
+              <span>One-Transaction Native Coin Checkout</span>
+            </div>
             <h1 class="panel-hero-title">Tavern Kiosk &amp; Settled Receipts</h1>
-            <p class="panel-hero-desc">Attach native MintMark notes directly to <code>Buy</code>. The kiosk passes a scoped <code>BankerTypeOriginSend</code> banker to MintMark, which burns the notes and settles GNOT to the issuer-bound merchant address in the same transaction with zero <code>approve()</code> calls.</p>
+            <p class="panel-hero-desc">Attach native MintMark notes directly to <code>Buy</code>. The kiosk passes a scoped <code>BankerTypeOriginSend</code> banker to MintMark, burning notes and settling GNOT to the issuer-bound merchant address in a single transaction with zero <code>approve()</code> calls.</p>
           </div>
           <a class="btn btn-outline" id="gnowebKioskLink" href="https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2" target="_blank" rel="noopener">Open Kiosk in Gnoweb &nearr;</a>
         </div>
 
-        <div class="kpi-grid">
-          <div class="kpi-tile">
-            <p class="kpi-label">Menu Items</p>
-            <p class="kpi-value" id="kioskKpiItems">4 Items</p>
+        <div class="treasury-strip">
+          <div class="strip-metric">
+            <span class="strip-value tabular-nums" id="kioskKpiItems">4</span>
+            <span class="strip-label">Menu Items</span>
           </div>
-          <div class="kpi-tile">
-            <p class="kpi-label">Settled Receipts</p>
-            <p class="kpi-value is-primary" id="kioskKpiReceipts">3 Receipts</p>
+          <span class="strip-sep" aria-hidden="true">&middot;</span>
+          <div class="strip-metric">
+            <span class="strip-value is-primary tabular-nums" id="kioskKpiReceipts">3</span>
+            <span class="strip-label">Settled Receipts</span>
           </div>
-          <div class="kpi-tile">
-            <p class="kpi-label">Paid to Shops</p>
-            <p class="kpi-value is-emerald" id="kpiSettled">1,250,000 ugnot</p>
+          <span class="strip-sep" aria-hidden="true">&middot;</span>
+          <div class="strip-metric">
+            <span class="strip-value is-primary tabular-nums" id="kpiSettled">1,250,000 ugnot</span>
+            <span class="strip-label">Paid to Shops</span>
           </div>
-          <div class="kpi-tile">
-            <p class="kpi-label">Swept to Commons</p>
-            <p class="kpi-value is-brass" id="kpiCommons">184,850 ugnot</p>
+          <span class="strip-sep" aria-hidden="true">&middot;</span>
+          <div class="strip-metric">
+            <span class="strip-value is-brass tabular-nums" id="kpiCommons">184,850 ugnot</span>
+            <span class="strip-label">Swept to Commons</span>
           </div>
         </div>
 
@@ -343,26 +375,26 @@
             <span class="tour-step-num">2</span><strong>Spend in 1 TX.</strong> Press <em>Pay 10 brew with Adena</em> on "Cup of Water". Your notes burn and the shop receives 10,000 ugnot atomically.
           </div>
           <div class="tour-step">
-            <span class="tour-step-num">3</span><strong>Verify on chain.</strong> The receipt records purchase-block rate and GnoScan TX hash below and on Gnoweb with no backend.
+            <span class="tour-step-num">3</span><strong>Verify on chain.</strong> The receipt locks purchase-block rate and GnoScan TX hash below and on Gnoweb with zero backend.
           </div>
         </div>
 
         <div class="wallet-bar">
           <span id="walletBalances">Connect Adena to view your live GNOT and MintMark note balances.</span>
-          <button class="btn btn-outline btn-sm" type="button" id="kioskConnectBtn">Connect Adena</button>
+          <button class="btn btn-primary btn-sm" type="button" id="kioskConnectBtn">Connect Adena</button>
         </div>
       </div>
 
       <div class="kiosk-grid" id="kioskMenu"></div>
-      <p class="banknote-notice" id="kioskNotice" aria-live="polite"></p>
+      <p class="action-notice" id="kioskNotice" aria-live="polite"></p>
 
-      <div class="card">
-        <div class="card-head">
+      <div class="editorial-card">
+        <div class="ledger-head">
           <div>
-            <h2 class="card-title">On-Chain Kiosk Receipts</h2>
-            <p class="card-sub">Each receipt locks in the exact redemption rate at its purchase block height.</p>
+            <h2 class="section-heading">On-Chain Kiosk Receipts</h2>
+            <p class="section-sub">Each receipt locks in the exact redemption rate at its purchase block height.</p>
           </div>
-          <span class="card-head-mono" id="receiptTotalMeta">1,250,000 ugnot settled</span>
+          <span class="ledger-updated tabular-nums" id="receiptTotalMeta">1,250,000 ugnot settled</span>
         </div>
         <div class="table-scroll">
           <table class="data-table">
@@ -384,41 +416,46 @@
 
     <!-- Tab 4: On-Chain Proofs -->
     <section class="tab-panel" id="panel-proofs" aria-label="Verified on-chain proofs">
-      <div class="panel-hero">
+      <div class="panel-header-block">
         <div class="panel-hero-top">
           <div>
-            <span class="eyebrow-pill">Onyx-1 Testnet Verification Ledger</span>
+            <div class="eyebrow-badge">
+              <span>Onyx-1 Testnet Verification Ledger</span>
+            </div>
             <h1 class="panel-hero-title">Verified On-Chain Proofs (onyx-1 v2)</h1>
             <p class="panel-hero-desc">Live Chrome Adena wallet mints, one-transaction kiosk settlements, late demurrage refunds, and post-expiry floor redemptions confirmed on <code>onyx-1</code>. Open any GnoScan link and expand the Events tab to inspect native coin mint and burn events.</p>
           </div>
           <a class="btn btn-outline" href="https://gnoscan.io/accounts/g1a65hljdwcz56e2ew7tu9kk7ac3znvjxenw39a2?chainId=onyx-1" target="_blank" rel="noopener">Adena Wallet on GnoScan &nearr;</a>
         </div>
 
-        <div class="kpi-grid">
-          <div class="kpi-tile">
-            <p class="kpi-label">GnoScan TX Proofs</p>
-            <p class="kpi-value is-primary">6 Verified TXs</p>
+        <div class="treasury-strip">
+          <div class="strip-metric">
+            <span class="strip-value is-primary tabular-nums">6</span>
+            <span class="strip-label">GnoScan TX Proofs</span>
           </div>
-          <div class="kpi-tile">
-            <p class="kpi-label">Gno Test Suite</p>
-            <p class="kpi-value is-emerald">57 / 57 PASS</p>
+          <span class="strip-sep" aria-hidden="true">&middot;</span>
+          <div class="strip-metric">
+            <span class="strip-value is-primary tabular-nums">57 / 57</span>
+            <span class="strip-label">Gno Tests PASS</span>
           </div>
-          <div class="kpi-tile">
-            <p class="kpi-label">Checkout TXs</p>
-            <p class="kpi-value">1 TX (0 approve)</p>
+          <span class="strip-sep" aria-hidden="true">&middot;</span>
+          <div class="strip-metric">
+            <span class="strip-value tabular-nums">1 TX</span>
+            <span class="strip-label">0 Approve Calls</span>
           </div>
-          <div class="kpi-tile">
-            <p class="kpi-label">Median Kiosk Gas</p>
-            <p class="kpi-value is-brass">16.49M gas</p>
+          <span class="strip-sep" aria-hidden="true">&middot;</span>
+          <div class="strip-metric">
+            <span class="strip-value is-brass tabular-nums">16.49M</span>
+            <span class="strip-label">Median Kiosk Gas</span>
           </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
+      <div class="editorial-card">
+        <div class="ledger-head">
           <div>
-            <h2 class="card-title">Confirmed Transaction Proofs (6)</h2>
-            <p class="card-sub">Every hash links directly to the verified transaction on GnoScan (<code>chainId=onyx-1</code>).</p>
+            <h2 class="section-heading">Confirmed Transaction Proofs (6)</h2>
+            <p class="section-sub">Every hash links directly to the verified transaction on GnoScan (<code>chainId=onyx-1</code>).</p>
           </div>
         </div>
         <div class="table-scroll">
@@ -436,11 +473,11 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
+      <div class="editorial-card">
+        <div class="ledger-head">
           <div>
-            <h2 class="card-title">Deployed v2 Packages &amp; Benchmarks</h2>
-            <p class="card-sub">Verified <code>gno v1.8.1</code> package deployments and zero-dust invariant test coverage.</p>
+            <h2 class="section-heading">Deployed v2 Packages &amp; Benchmarks</h2>
+            <p class="section-sub">Verified <code>gno v1.8.1</code> package deployments and zero-dust invariant test coverage.</p>
           </div>
         </div>
         <div class="table-scroll">
@@ -459,11 +496,11 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
+      <div class="editorial-card">
+        <div class="ledger-head">
           <div>
-            <h2 class="card-title">RPC &amp; Namespace Inspector</h2>
-            <p class="card-sub">Switch between live <code>onyx-1</code> testnet and local <code>gnodev</code>, or inspect another deployer namespace.</p>
+            <h2 class="section-heading">RPC &amp; Namespace Inspector</h2>
+            <p class="section-sub">Switch between live <code>onyx-1</code> testnet and local <code>gnodev</code>, or inspect another deployer namespace.</p>
           </div>
         </div>
         <div class="inspector-grid">
@@ -484,12 +521,19 @@
     </section>
   </main>
 
+  <!-- Sovereign Treasury Footer -->
   <footer class="site-footer">
     <div class="footer-inner">
-      <span>MintMark &middot; Reads <code>mintmark/v2</code> and <code>mintmark_kiosk/v2</code> via ABCI <code>vm/qrender</code> with instant verified snapshot render.</span>
-      <div class="footer-right">
-        <span class="mono" id="walletBadge">Wallet: Not connected</span>
+      <div class="footer-copy">
+        <span>&copy; 2026 MintMark Sovereign Treasury &middot; Gno.land (onyx-1)</span>
+        <span class="footer-wallet mono" id="walletBadge"></span>
       </div>
+      <nav class="footer-nav" aria-label="Footer Navigation">
+        <a class="footer-link is-active" href="#vaults" data-tab="vaults">Vaults &amp; Notes</a>
+        <a class="footer-link" href="#lab" data-tab="lab">Demurrage Lab</a>
+        <a class="footer-link" href="#kiosk" data-tab="kiosk">Kiosk &amp; Receipts</a>
+        <a class="footer-link" href="#proofs" data-tab="proofs">On-Chain Proofs</a>
+      </nav>
     </div>
   </footer>
 

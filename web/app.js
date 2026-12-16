@@ -4,6 +4,13 @@
   const SNAPSHOT_TIMESTAMP = "2026-12-10 15:26 UTC";
   const PREFERRED_ORDER = ["freigeld", "brew", "grant", "flash"];
 
+  const SERIES_META = {
+    freigeld: { code: "01", ledgerTag: "DEMURRAGE ACTIVE" },
+    brew: { code: "02", ledgerTag: "CO-FUNDED RESERVE" },
+    grant: { code: "03", ledgerTag: "CIVIC STIPEND" },
+    flash: { code: "04", ledgerTag: "60% FLOOR ACTIVE" },
+  };
+
   const NETWORKS = {
     onyx: {
       chainId: "onyx-1",
@@ -389,6 +396,19 @@
     });
   }
 
+  function seriesCodeFor(symbol, idx) {
+    if (SERIES_META[symbol]) return SERIES_META[symbol].code;
+    return String(idx + 1).padStart(2, "0");
+  }
+
+  function seriesLedgerTag(s, qNow) {
+    if (s.mode === 2) {
+      return qNow.atFloor ? `${fmtBps(s.floorBps)} FLOOR ACTIVE` : "DEMURRAGE ACTIVE";
+    }
+    if (s.mode === 3) return "CO-FUNDED RESERVE";
+    return qNow.expired ? "WINDOW EXPIRED" : "CIVIC STIPEND";
+  }
+
   function solvencyRatioLabel(s) {
     if (!s.liabilityUgnot || s.liabilityUgnot <= 0) {
       return s.solvent ? "100.0%+" : "0.0%";
@@ -398,6 +418,11 @@
       return `${pct.toFixed(1)}% (incl. pool)`;
     }
     return `${pct.toFixed(1)}%`;
+  }
+
+  function shortAddr(addr) {
+    if (!addr || addr.length < 14) return addr || "";
+    return `${addr.slice(0, 6)}...${addr.slice(-4)}`.toUpperCase();
   }
 
   async function copyText(text) {
@@ -557,168 +582,84 @@
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
 
-    if (next === "vaults" || next === "lab") {
-      requestAnimationFrame(() => drawDecayChart());
-    }
+    document.querySelectorAll(".footer-link").forEach((link) => {
+      const active = link.getAttribute("data-tab") === next;
+      link.classList.toggle("is-active", active);
+    });
   }
 
-  function drawDecayChart() {
-    const canvas = $("decayChart");
+  // Precision Dark-Stage SVG Curve matching Stitch 01-mintmark.png with exact BigInt quotes.
+  function renderDecaySvg() {
+    const svg = $("decaySvg");
     const s = selectedSeries();
-    if (!canvas || !s) return;
-
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const w = rect.width;
-    const h = rect.height;
-    const pad = { top: 18, right: 18, bottom: 28, left: 46 };
-    const plotW = Math.max(40, w - pad.left - pad.right);
-    const plotH = Math.max(40, h - pad.top - pad.bottom);
-
-    ctx.clearRect(0, 0, w, h);
+    if (!svg || !s) return;
 
     const { start, end } = sliderRangeForSeries(s);
     const span = Math.max(1, end - start);
-    const minRate = s.mode === 2 ? Math.max(0, s.floorBps - 1500) : 0;
-    const maxRate = 10000;
-    const rateRange = Math.max(1, maxRate - minRate);
 
-    const yForRate = (rateBps) => {
-      const clamped = Math.max(minRate, Math.min(maxRate, Number(rateBps)));
-      return pad.top + ((maxRate - clamped) / rateRange) * plotH;
-    };
+    const xLeft = 38;
+    const xRight = 386;
+    const yTop = 20;
+    const yFloor = 110;
+    const yBase = 138;
+
+    const isDemurrage = s.mode === 2;
+    const minRate = isDemurrage ? s.floorBps : 0;
+    const maxRate = 10000;
+    const rateSpan = Math.max(1, maxRate - minRate);
 
     const xForHeight = (blk) => {
       const clamped = Math.max(start, Math.min(end, blk));
-      return pad.left + ((clamped - start) / span) * plotW;
+      return xLeft + ((clamped - start) / span) * (xRight - xLeft);
     };
 
-    // Subtle horizontal grid lines
-    const yTicks = s.mode === 2 ? [10000, s.floorBps, minRate] : [10000, 5000, 0];
-    ctx.font = '500 10.5px "JetBrains Mono", ui-monospace, monospace';
-    ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
+    const yForRate = (rateBps) => {
+      const clamped = Math.max(minRate, Math.min(maxRate, Number(rateBps)));
+      return yTop + ((maxRate - clamped) / rateSpan) * (yFloor - yTop);
+    };
 
-    yTicks.forEach((tick) => {
-      const y = yForRate(tick);
-      ctx.beginPath();
-      if (s.mode === 2 && tick === s.floorBps) {
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = "rgba(182, 137, 56, 0.55)";
-      } else {
-        ctx.setLineDash([]);
-        ctx.strokeStyle = "rgba(196, 204, 196, 0.5)";
-      }
-      ctx.lineWidth = 1;
-      ctx.moveTo(pad.left, y);
-      ctx.lineTo(w - pad.right, y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = s.mode === 2 && tick === s.floorBps ? "#7d5704" : "#646e66";
-      ctx.fillText(`${Math.round(tick / 100)}%`, pad.left - 8, y);
-    });
-
-    // Sample points using exact BigInt math
-    const steps = 90;
-    const points = [];
+    const steps = 64;
+    const pts = [];
     for (let i = 0; i <= steps; i++) {
       const blk = Math.round(start + (i / steps) * span);
       const q = quoteBigInt(s, 1, blk);
-      points.push({
+      pts.push({
         x: xForHeight(blk),
         y: yForRate(q.rateBps),
-        blk,
-        rateBps: Number(q.rateBps),
       });
     }
 
-    // Subtle brass decayed carry-fee wedge above curve (demurrage series)
-    if (s.mode === 2) {
-      const topY = yForRate(10000);
-      ctx.beginPath();
-      ctx.moveTo(points[0].x, topY);
-      points.forEach((p) => ctx.lineTo(p.x, p.y));
-      ctx.lineTo(points[points.length - 1].x, topY);
-      ctx.closePath();
-      ctx.fillStyle = "rgba(182, 137, 56, 0.10)";
-      ctx.fill();
-    }
+    const lineD = pts.map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+    const areaD = `${lineD} L ${xRight.toFixed(1)} ${yBase} L ${xLeft.toFixed(1)} ${yBase} Z`;
 
-    // Emerald-to-warm-parchment area fill below curve
-    const grad = ctx.createLinearGradient(0, pad.top, 0, h - pad.bottom);
-    grad.addColorStop(0, "rgba(15, 81, 50, 0.20)");
-    grad.addColorStop(1, "rgba(182, 137, 56, 0.03)");
-
-    ctx.beginPath();
-    ctx.moveTo(points[0].x, h - pad.bottom);
-    points.forEach((p) => ctx.lineTo(p.x, p.y));
-    ctx.lineTo(points[points.length - 1].x, h - pad.bottom);
-    ctx.closePath();
-    ctx.fillStyle = grad;
-    ctx.fill();
-
-    // Primary emerald curve stroke
-    ctx.beginPath();
-    points.forEach((p, idx) => {
-      if (idx === 0) ctx.moveTo(p.x, p.y);
-      else ctx.lineTo(p.x, p.y);
-    });
-    ctx.strokeStyle = "#0f5132";
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    // Expiry vertical indicator if within range
-    if (s.expiryHeight > start && s.expiryHeight < end) {
-      const expX = xForHeight(s.expiryHeight);
-      ctx.beginPath();
-      ctx.setLineDash([2, 3]);
-      ctx.moveTo(expX, pad.top);
-      ctx.lineTo(expX, h - pad.bottom);
-      ctx.strokeStyle = "rgba(112, 121, 113, 0.55)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    // Current slider block vertical dashed marker + brass dot
     const curQ = quoteBigInt(s, 1, state.simHeight);
     const curX = xForHeight(state.simHeight);
     const curY = yForRate(curQ.rateBps);
 
-    ctx.beginPath();
-    ctx.setLineDash([4, 4]);
-    ctx.moveTo(curX, pad.top);
-    ctx.lineTo(curX, h - pad.bottom);
-    ctx.strokeStyle = "#7d5704";
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    ctx.setLineDash([]);
+    const yMid = (yTop + yFloor) / 2;
+    const midLabel = isDemurrage ? `${Math.round((10000 + s.floorBps) / 200)}%` : "50%";
+    const botLabel = isDemurrage ? `${Math.round(s.floorBps / 100)}%` : "0%";
 
-    ctx.beginPath();
-    ctx.arc(curX, curY, 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = "#7d5704";
-    ctx.fill();
-    ctx.lineWidth = 2.2;
-    ctx.strokeStyle = "#ffffff";
-    ctx.stroke();
+    let expiryLine = "";
+    if (s.expiryHeight > start && s.expiryHeight < end) {
+      const expX = xForHeight(s.expiryHeight).toFixed(1);
+      expiryLine = `<line x1="${expX}" x2="${expX}" y1="${yTop}" y2="${yBase}" stroke="#707973" stroke-dasharray="2 3" stroke-width="1" />`;
+    }
 
-    // X-axis labels
-    ctx.fillStyle = "#646e66";
-    ctx.textBaseline = "top";
-    ctx.textAlign = "left";
-    ctx.fillText(`#${fmtInt(start)}`, pad.left, h - pad.bottom + 8);
-    ctx.textAlign = "right";
-    ctx.fillText(s.expiryHeight > 0 ? `Expiry #${fmtInt(s.expiryHeight)}` : `+20k blocks`, w - pad.right, h - pad.bottom + 8);
+    svg.innerHTML = `
+      <line x1="${xLeft}" x2="${xRight}" y1="${yTop}" y2="${yTop}" stroke="#3f4241" stroke-dasharray="3 3" stroke-width="1" />
+      <line x1="${xLeft}" x2="${xRight}" y1="${yMid}" y2="${yMid}" stroke="#3f4241" stroke-dasharray="3 3" stroke-width="1" />
+      <line x1="${xLeft}" x2="${xRight}" y1="${yFloor}" y2="${yFloor}" stroke="${isDemurrage ? "#ebc16e" : "#3f4241"}" stroke-dasharray="${isDemurrage ? "4 2" : "3 3"}" stroke-width="1" />
+      <line x1="${xLeft}" x2="${xRight}" y1="${yBase}" y2="${yBase}" stroke="#525755" stroke-width="1" />
+      <text x="4" y="${yTop + 4}" fill="#e1e3e1" font-family="JetBrains Mono, monospace" font-size="9.5">100%</text>
+      <text x="4" y="${yMid + 4}" fill="#e1e3e1" font-family="JetBrains Mono, monospace" font-size="9.5">${midLabel}</text>
+      <text x="4" y="${yFloor + 4}" fill="${isDemurrage ? "#fdd17d" : "#e1e3e1"}" font-family="JetBrains Mono, monospace" font-size="9.5">${botLabel}</text>
+      ${expiryLine}
+      <path d="${areaD}" fill="#0e4a36" fill-opacity="0.52" />
+      <path d="${lineD}" stroke="#9ad3b8" stroke-width="2.2" fill="none" />
+      <line x1="${curX.toFixed(1)}" x2="${curX.toFixed(1)}" y1="${yTop}" y2="${yBase}" stroke="#fdd17d" stroke-dasharray="2 2" stroke-width="1.2" />
+      <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="4.8" fill="#fdd17d" stroke="#003222" stroke-width="1.6" />
+    `;
   }
 
   function renderProofs() {
@@ -755,32 +696,28 @@
 
     if (listEl) {
       listEl.innerHTML = "";
-      list.forEach((s) => {
+      list.forEach((s, idx) => {
         const selected = s.symbol === state.selectedSymbol;
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = `series-item ${selected ? "is-selected" : ""}`;
+        btn.className = `ledger-row ${selected ? "is-selected" : ""}`;
         btn.setAttribute("role", "option");
         btn.setAttribute("aria-selected", selected ? "true" : "false");
         btn.setAttribute("data-symbol", s.symbol);
 
         const qNow = quoteBigInt(s, 1, mm.height);
-        const rateTxt = qNow.expired ? "Expired" : qNow.atFloor ? `${fmtBps(qNow.rateBps)} floor` : fmtBps(qNow.rateBps);
-        const metaTxt = `${s.modeLabel} · ${fmtInt(s.liveSupply)} live · Rate ${rateTxt}`;
+        const code = seriesCodeFor(s.symbol, idx);
+        const tag = seriesLedgerTag(s, qNow);
         const ratioTxt = solvencyRatioLabel(s);
-        const fillPct = s.solvent ? 100 : Math.min(100, Math.round((s.vaultUgnot / Math.max(1, s.liabilityUgnot)) * 100));
 
         btn.innerHTML = `
-          <div class="series-item-top">
-            <span class="series-item-name">${escHTML(s.symbol)} &middot; ${escHTML(s.title)}</span>
-            <span class="series-item-vault">${fmtInt(s.vaultUgnot)} ugnot</span>
+          <div class="ledger-row-left">
+            <div class="ledger-row-title">${escHTML(s.symbol)} &middot; ${escHTML(s.title)}</div>
+            <div class="ledger-row-sub">SERIES ${escHTML(code)} &middot; ${escHTML(tag)} &middot; ${fmtInt(s.liveSupply)} LIVE</div>
           </div>
-          <div class="solvency-track">
-            <div class="solvency-fill" style="width: ${fillPct}%"></div>
-          </div>
-          <div class="series-item-bottom">
-            <span class="series-item-meta">${escHTML(metaTxt)}</span>
-            <span class="series-item-ratio">Solvency ${escHTML(ratioTxt)}</span>
+          <div class="ledger-row-right">
+            <div class="ledger-row-vault tabular-nums">${fmtInt(s.vaultUgnot)} ugnot</div>
+            <div class="ledger-row-solvency tabular-nums">Solvency ${escHTML(ratioTxt)}</div>
           </div>
         `;
         btn.addEventListener("click", () => selectSeries(s.symbol));
@@ -825,12 +762,11 @@
 
     $("kpiVault").textContent = `${fmtInt(mm.totals.vaultUgnot)} ugnot`;
     $("solvencyPill").textContent = allSolvent
-      ? `100%+ (${solventCount}/${mm.series.length})`
-      : `Shortfall (${solventCount}/${mm.series.length})`;
-    $("kpiSeries").textContent = `${mm.series.length} Series`;
-    $("kpiProofs").textContent = `${VERIFIED_PROOFS.length} GnoScan TXs`;
-    $("seriesTotalVault").textContent = `${fmtInt(mm.totals.vaultUgnot)} ugnot`;
-    $("seriesChainLabel").textContent = `${mm.chainId} #${fmtInt(mm.height)}`;
+      ? "100%+"
+      : `${solventCount}/${mm.series.length}`;
+    $("kpiSeries").textContent = String(mm.series.length);
+    $("kpiProofs").textContent = String(VERIFIED_PROOFS.length);
+    $("ledgerUpdatedBlock").textContent = `Updated Block #${fmtInt(mm.height)}`;
 
     const settledUgnot = kk?.totalSettledUgnot ?? mm.totals.kioskSettledUgnot;
     const receiptCount = kk?.receiptCount ?? (kk?.receipts?.length || 0);
@@ -838,8 +774,8 @@
 
     $("kpiSettled").textContent = `${fmtInt(settledUgnot)} ugnot`;
     $("kpiCommons").textContent = `${fmtInt(mm.totals.commonsPaidUgnot)} ugnot`;
-    $("kioskKpiItems").textContent = `${itemCount} Items`;
-    $("kioskKpiReceipts").textContent = `${receiptCount} Receipts`;
+    $("kioskKpiItems").textContent = String(itemCount);
+    $("kioskKpiReceipts").textContent = String(receiptCount);
     $("receiptTotalMeta").textContent = `${fmtInt(settledUgnot)} ugnot settled`;
 
     $("headerNetText").innerHTML = allSolvent
@@ -932,55 +868,60 @@
     const net = NETWORKS[state.network];
     if (!s || !mm) return;
 
+    const list = mm.series || [];
+    const idx = Math.max(0, list.findIndex((x) => x.symbol === s.symbol));
+    const code = seriesCodeFor(s.symbol, idx);
+    const serialSupply = String(s.liveSupply).padStart(5, "0");
+
     const q = quoteBigInt(s, state.simUnits, state.simHeight);
     const rateTxt = q.expired ? "EXPIRED" : fmtBps(q.rateBps) + (q.atFloor ? " (floor)" : "");
 
-    // Update Featured Guilloche Banknote Card
-    $("featuredNoteEyebrow").textContent = `${s.modeLabel} \u00b7 ${s.symbol}`;
-    $("featuredNoteTitle").textContent = s.title;
-    $("featuredValueLabel").textContent = `Redeemable (${fmtInt(state.simUnits)} ${s.symbol})`;
+    // Update Engraved Sovereign Bearer Certificate
+    $("featuredNoteEyebrow").textContent = `Bearer Certificate \u00b7 Gno.land`;
+    $("featuredNoteTitle").textContent = `${s.title} \u00b7 Series ${code}`;
+    $("featuredSerial").textContent = `MM-${code}-${serialSupply}`;
+    $("featuredBackingTag").textContent = s.solvent ? "100% GNOT BACKED" : "CHECK SOLVENCY";
+    $("featuredValueLabel").textContent =
+      state.simUnits === 100
+        ? "Live Redeemable Value"
+        : `Live Redeemable Value (${fmtInt(state.simUnits)} ${s.symbol})`;
     $("featuredNoteValue").textContent = `${fmtInt(q.holder)} ugnot`;
-    $("featuredFaceMeta").textContent = `Face ${fmtInt(q.gross)} ugnot \u00b7 Rate ${rateTxt}`;
-    $("featuredVaultMeta").textContent = `Vault ${fmtInt(s.vaultUgnot)} ugnot \u00b7 ${fmtInt(s.liveSupply)} live`;
+    $("featuredFaceMeta").textContent = `Face ${fmtInt(q.gross)} ugnot \u00b7 Rate ${rateTxt} \u00b7 100% GNOT Backed`;
 
-    $("featuredBadgeBacking").innerHTML = `<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>${
-      s.solvent ? "100% GNOT Backed" : "Reserve Shortfall"
-    }`;
-
-    const ruleSummary =
-      s.mode === 2
-        ? q.atFloor
-          ? `Permanent ${fmtBps(s.floorBps)} Floor Active`
-          : `${fmtBps(s.floorBps)} Floor \u00b7 Linear Decay`
-        : s.mode === 3
-        ? `${fmtBps(s.matchBps)} Sponsor Match \u00b7 Merchant-Only`
-        : `100% Backing until #${fmtInt(s.expiryHeight)}`;
-
-    $("featuredBadgeRule").innerHTML = `<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>${escHTML(
-      ruleSummary
-    )}`;
+    $("sealSeriesNum").textContent = code;
+    $("sealStatus").textContent = s.solvent ? "SOLVENT" : "AUDIT";
+    $("featuredIssuerMeta").textContent = `ISSUER: GNO.LAND/R/${shortAddr(state.deployAddr)}/MINTMARK${state.isV2 ? "/V2" : ""} \u00b7 S/${s.symbol.toUpperCase()}`;
+    $("featuredBlockMeta").textContent = `BLOCK #${fmtInt(state.simHeight)}`;
 
     $("gnowebSeriesLink").href = webURL(net, state.mmPkg, `s/${s.symbol}`);
 
-    // Update Simulator Header & Readouts
-    const delta = state.simHeight - s.startHeight;
-    $("simBlockBadge").textContent = `#${fmtInt(state.simHeight)} (+${fmtInt(Math.max(0, delta))} blk)`;
-    $("simSubtitle").textContent =
+    // Update Deep Pine Demurrage Simulator
+    $("simEyebrow").textContent =
       s.mode === 2
-        ? `${s.title}: linear decay from 100% to ${fmtBps(s.floorBps)} permanent floor (p/banknote/math.gno)`
+        ? "Gesell Velocity Curve"
         : s.mode === 3
-        ? `${s.title}: 100% perpetual backing with ${fmtBps(s.matchBps)} sponsor match pool`
-        : `${s.title}: 100% flat backing until expiry at block #${fmtInt(s.expiryHeight)}`;
+        ? "Co-Funded Merchant Reserve"
+        : "Expiring Stipend Curve";
+    $("simFloorLabel").textContent = s.mode === 2 ? "FLOOR" : s.mode === 3 ? "MATCH" : "BACKING";
+    $("simFloorVal").textContent =
+      s.mode === 2
+        ? fmtBps(s.floorBps)
+        : s.mode === 3
+        ? fmtBps(s.matchBps)
+        : "100.0%";
+
+    $("simBlockValue").textContent = `#${fmtInt(state.simHeight)}`;
+    $("simRateValue").textContent = q.expired ? "0.0%" : fmtBps(q.rateBps);
 
     $("simHolder").textContent = `${fmtInt(q.holder)} ugnot`;
-    $("simRateSub").textContent = `Effective rate: ${rateTxt} of ${fmtInt(q.gross)} ugnot face`;
+    $("simRateSub").textContent = `${rateTxt} of ${fmtInt(q.gross)} face`;
     $("simCommons").textContent = `${fmtInt(q.commons)} ugnot`;
     $("simCommonsSub").textContent =
       s.mode === 2
-        ? `Cumulative swept on chain: ${fmtInt(s.totalCommonsPaid)} ugnot`
+        ? `${fmtInt(s.totalCommonsPaid)} swept (${s.symbol})`
         : s.mode === 3
-        ? `Remaining sponsor match pool: ${fmtInt(s.matchPoolUgnot)} ugnot`
-        : "Zero demurrage; unspent backing reclaimable after expiry";
+        ? `Pool ${fmtInt(s.matchPoolUgnot)} ugnot`
+        : "Zero demurrage";
 
     const cost = q.expired ? null : mintCostBigInt(s, state.simUnits, state.simHeight);
     if (q.expired) {
@@ -1022,33 +963,32 @@
       const unitSponsor = (backingBig * BigInt(s.matchBps)) / 10000n;
       const pay = (backingBig - unitSponsor) * unitsBig;
       cli = `gnokey maketx call -pkgpath "${pkg}" -func CoFundMint -args "${s.symbol}" -args "" -send ${pay.toString()}ugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
-      mintBtn.textContent = `Co-Fund Mint ${fmtInt(state.simUnits)} ${s.symbol}`;
+      mintBtn.textContent = `Co-Fund Mint ${fmtInt(state.simUnits)} ${s.symbol} via Adena`;
     } else {
       mintBtn.disabled = false;
       const pay = mintCostBigInt(s, state.simUnits, state.simHeight);
       const unitsArg = state.isV2 ? ` -args "${unitsBig.toString()}"` : "";
-      cli = `gnokey maketx call -pkgpath "${pkg}" -func Mint -args "${s.symbol}" -args ""${unitsArg} -send ${pay.toString()}ugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>\n# Redeem directly for GNOT (1 TX, zero approve):\ngnokey maketx call -pkgpath "${pkg}" -func Redeem -args "${s.symbol}" -send "${unitsBig.toString()}${s.denom}" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
+      cli = `gnokey maketx call -pkgpath "${pkg}" -func Mint -args "${s.symbol}" -args ""${unitsArg} -send ${pay.toString()}ugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
       mintBtn.textContent = `Mint ${fmtInt(state.simUnits)} ${s.symbol} via Adena`;
     }
     $("cliSnippet").querySelector("code").textContent = cli;
 
     // Selected Vault Audit Table
-    $("auditHeading").textContent = `Selected Vault Audit: ${s.symbol} (${s.title})`;
+    $("auditHeading").textContent = `Selected Vault Audit: ${s.symbol}`;
     const auditRows = [
+      ["Isolated Sub-Vault", s.subAddr, true],
       ["Native Coin Denom", s.denom, true],
-      ["Isolated Sub-Account Vault", s.subAddr, true],
-      ["Actual Bank Vault Balance", `${fmtInt(s.vaultUgnot)} ugnot (solvency ${solvencyRatioLabel(s)})`, true],
-      ["Circulating Supply", `${fmtInt(s.liveSupply)} / ${fmtInt(s.maxSupply)} ${s.symbol} (current liability: ${fmtInt(s.liabilityUgnot)} ugnot)`, true],
-      ["Sponsor Match Pool", s.mode === 3 ? `${fmtInt(s.matchPoolUgnot)} ugnot (${fmtBps(s.matchBps)} match)` : "None", false],
-      ["Commons Treasury", `${s.commonsAddr} (${fmtInt(s.totalCommonsPaid)} ugnot swept)`, true],
-      ["Settlement Policy", s.merchantOnly ? "Merchant-only: spend at allowlisted kiosk; direct EOA Redeem rejected" : "Open: direct Redeem or 1-TX kiosk settlement", false],
+      ["Vault Balance", `${fmtInt(s.vaultUgnot)} ugnot (solvency ${solvencyRatioLabel(s)})`, true],
+      ["Circulating Supply", `${fmtInt(s.liveSupply)} / ${fmtInt(s.maxSupply)} ${s.symbol} (liability ${fmtInt(s.liabilityUgnot)} ugnot)`, true],
+      ["Commons Swept", `${fmtInt(s.totalCommonsPaid)} ugnot \u00b7 ${s.commonsAddr}`, true],
+      ["Settlement Policy", s.merchantOnly ? "Merchant-only (allowlisted kiosk; direct EOA Redeem blocked)" : "Open (direct Redeem or 1-TX kiosk settlement)", false],
     ];
     $("auditRows").innerHTML = auditRows
       .map(([k, v, mono]) => `<tr><th>${escHTML(k)}</th><td class="${mono ? "mono-break" : ""}">${escHTML(v)}</td></tr>`)
       .join("");
 
     renderLabMatrices(mm, s);
-    drawDecayChart();
+    renderDecaySvg();
   }
 
   function renderKiosk(kk, net) {
@@ -1057,7 +997,7 @@
     if (!menuEl || !recEl) return;
 
     if (!kk || !kk.items || kk.items.length === 0) {
-      menuEl.innerHTML = `<div class="card"><p class="card-sub">Kiosk menu unavailable for this namespace. Switch to Onyx Testnet to inspect the live menu.</p></div>`;
+      menuEl.innerHTML = `<div class="editorial-card"><p class="section-sub">Kiosk menu unavailable for this namespace. Switch to Onyx Testnet to inspect the live menu.</p></div>`;
       recEl.innerHTML = `<tr><td colspan="6">No receipts loaded for this namespace.</td></tr>`;
       return;
     }
@@ -1095,12 +1035,12 @@
         return `<article class="kiosk-card">
           <div class="kiosk-card-top">
             <h3>${escHTML(it.name)}</h3>
-            <span class="badge-pill badge-neutral mono">${escHTML(it.symbol)}</span>
+            <span class="kiosk-symbol-tag">${escHTML(it.symbol)}</span>
           </div>
           <p>${escHTML(it.description)}</p>
-          <div class="kiosk-price">${fmtInt(it.priceUnits)} ${escHTML(it.symbol)} &rarr; ${fmtInt(it.holderOut)} ugnot</div>
+          <div class="kiosk-price tabular-nums">${fmtInt(it.priceUnits)} ${escHTML(it.symbol)} &rarr; ${fmtInt(it.holderOut)} ugnot</div>
           ${cofundLine}
-          <div class="kiosk-meta">Rate ${fmtBps(it.rateBps)}${it.commonsOut > 0 ? ` \u00b7 Commons ${fmtInt(it.commonsOut)} ugnot` : ""} \u00b7 Sales: ${it.salesCount}</div>
+          <div class="kiosk-meta tabular-nums">Rate ${fmtBps(it.rateBps)}${it.commonsOut > 0 ? ` \u00b7 Commons ${fmtInt(it.commonsOut)} ugnot` : ""} \u00b7 Sales: ${it.salesCount}</div>
           <div class="kiosk-actions">
             <button class="btn btn-primary btn-sm pay-kiosk-btn" data-item="${escHTML(it.id)}" data-send="${escHTML(sendVal)}" type="button">Pay ${fmtInt(it.priceUnits)} ${escHTML(it.symbol)} with Adena</button>
             <button class="btn btn-outline btn-sm copy-kiosk-btn" data-cmd="${escHTML(cliCmd)}" type="button">Copy gnokey CLI</button>
@@ -1179,9 +1119,9 @@
       applyVerifiedSnapshot();
     }
 
-    $("rpcDot").className = "pulse-dot is-sync";
+    $("rpcDot").className = "status-dot is-sync";
     $("rpcStatus").textContent = isDefaultOnyx
-      ? `Verified onyx-1 snapshot (#${fmtInt(VERIFIED_MM_SNAPSHOT.height)} \u00b7 ${SNAPSHOT_TIMESTAMP}) \u00b7 1,250,000 ugnot settled (3 receipts) \u00b7 184,850 ugnot commons \u00b7 refreshing RPC...`
+      ? `Verified onyx-1 #${fmtInt(VERIFIED_MM_SNAPSHOT.height)} (${SNAPSHOT_TIMESTAMP}) \u00b7 1,250,000 ugnot settled (3 receipts) \u00b7 184,850 ugnot commons \u00b7 syncing RPC...`
       : `Querying ${net.rpc} (6s timeout)...`;
 
     try {
@@ -1219,10 +1159,10 @@
       if (mmData.series?.length && !mmData.series.some((s) => s.symbol === state.selectedSymbol)) {
         state.selectedSymbol = mmData.series[0].symbol;
       }
-      $("rpcDot").className = "pulse-dot";
+      $("rpcDot").className = "status-dot";
       const settledVal = kkData?.totalSettledUgnot ?? mmData.totals.kioskSettledUgnot;
       const receiptCnt = kkData?.receiptCount ?? (kkData?.receipts?.length || 0);
-      $("rpcStatus").textContent = `Live ${mmData.chainId} #${fmtInt(mmData.height)} \u00b7 ${fmtInt(settledVal)} ugnot paid to shops (${receiptCnt} receipts) \u00b7 ${fmtInt(mmData.totals.commonsPaidUgnot)} ugnot swept to commons`;
+      $("rpcStatus").textContent = `Live ${mmData.chainId} #${fmtInt(mmData.height)} \u00b7 ${fmtInt(settledVal)} ugnot settled (${receiptCnt} receipts) \u00b7 ${fmtInt(mmData.totals.commonsPaidUgnot)} ugnot commons`;
       syncSliderToSeries();
       renderAll();
       if (state.adenaAddr) loadBalances();
@@ -1231,9 +1171,9 @@
       if (!state.mmData || isDefaultOnyx) {
         applyVerifiedSnapshot();
       }
-      $("rpcDot").className = "pulse-dot is-warn";
+      $("rpcDot").className = "status-dot is-warn";
       $("rpcStatus").textContent = isDefaultOnyx
-        ? "Verified onyx-1 snapshot (#1,760,791) \u00b7 1,250,000 ugnot paid to shops (3 receipts) \u00b7 184,850 ugnot swept to commons"
+        ? "Verified onyx-1 #1,760,791 \u00b7 1,250,000 ugnot paid to shops (3 receipts) \u00b7 184,850 ugnot commons"
         : `Live RPC unreachable (${err.message}) \u00b7 showing verified onyx-1 snapshot`;
     }
   }
@@ -1241,19 +1181,19 @@
   async function connectAdena() {
     if (!window.adena) {
       $("adenaNotice").textContent =
-        "Adena browser extension not detected. Install Adena or copy the gnokey CLI command below.";
+        "Adena browser extension not detected. Install Adena or copy the gnokey CLI command in the simulator.";
       return;
     }
     try {
       await window.adena.AddEstablish("MintMark");
       const acc = await window.adena.GetAccount();
       state.adenaAddr = acc?.data?.address || null;
-      const shortAddr = state.adenaAddr
+      const shortA = state.adenaAddr
         ? `${state.adenaAddr.slice(0, 10)}...${state.adenaAddr.slice(-5)}`
         : "Connected";
-      $("walletBadge").textContent = `Wallet: ${shortAddr}`;
+      $("walletBadge").textContent = `Wallet: ${shortA}`;
       $("adenaBtn").textContent = state.adenaAddr ? `${state.adenaAddr.slice(0, 8)}...` : "Connected";
-      if ($("kioskConnectBtn")) $("kioskConnectBtn").textContent = shortAddr;
+      if ($("kioskConnectBtn")) $("kioskConnectBtn").textContent = shortA;
       loadBalances();
     } catch (err) {
       $("adenaNotice").textContent = `Adena connection cancelled: ${err.message}`;
@@ -1324,7 +1264,7 @@
     }
     if (!window.adena) {
       $("adenaNotice").textContent =
-        "Adena extension not installed. Copy the gnokey CLI command below for instant execution.";
+        "Adena extension not installed. Copy the gnokey CLI command in the simulator for instant execution.";
       return;
     }
     if (!state.adenaAddr) await connectAdena();
@@ -1360,15 +1300,20 @@
   }
 
   // Event Listeners
-  document.querySelectorAll(".nav-tab").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const tab = btn.getAttribute("data-tab");
+  function bindTabSwitch(el) {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      const tab = el.getAttribute("data-tab");
       setActiveTab(tab);
       if (history.replaceState) {
         history.replaceState(null, "", `#${tab}`);
       }
+      window.scrollTo({ top: 0, behavior: "instant" });
     });
-  });
+  }
+
+  document.querySelectorAll(".nav-tab").forEach(bindTabSwitch);
+  document.querySelectorAll(".footer-link").forEach(bindTabSwitch);
 
   $("brandHomeLink").addEventListener("click", (e) => {
     e.preventDefault();
@@ -1421,7 +1366,6 @@
   $("adenaBtn").addEventListener("click", connectAdena);
   if ($("kioskConnectBtn")) $("kioskConnectBtn").addEventListener("click", connectAdena);
   $("adenaMintBtn").addEventListener("click", executeAdenaMint);
-  window.addEventListener("resize", drawDecayChart);
 
   // URL params & hash initialization
   const params = new URLSearchParams(window.location.search);
