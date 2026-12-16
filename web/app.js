@@ -890,7 +890,19 @@
 
     $("sealSeriesNum").textContent = code;
     $("sealStatus").textContent = s.solvent ? "SOLVENT" : "AUDIT";
-    $("featuredIssuerMeta").textContent = `ISSUER: GNO.LAND/R/${shortAddr(state.deployAddr)}/MINTMARK${state.isV2 ? "/V2" : ""} \u00b7 S/${s.symbol.toUpperCase()}`;
+    const issuerEl = $("featuredIssuerMeta");
+    issuerEl.textContent = "";
+    const issuerParts = [
+      "ISSUER: GNO.LAND/",
+      "R/",
+      `${shortAddr(state.deployAddr)}/`,
+      `MINTMARK${state.isV2 ? "/V2" : ""}`,
+      ` \u00b7 S/${s.symbol.toUpperCase()}`,
+    ];
+    issuerParts.forEach((part, idx) => {
+      if (idx > 0 && idx < 4) issuerEl.appendChild(document.createElement("wbr"));
+      issuerEl.appendChild(document.createTextNode(part));
+    });
     $("featuredBlockMeta").textContent = `BLOCK #${fmtInt(state.simHeight)}`;
 
     $("gnowebSeriesLink").href = webURL(net, state.mmPkg, `s/${s.symbol}`);
@@ -951,24 +963,53 @@
       mintBtn.disabled = true;
       if (state.isV2 && s.mode === 2 && !s.reclaimed) {
         mintBtn.textContent = "Minting Closed (60% Floor)";
-        cli = `# Minting closed after ExpiryHeight; holders can redeem at the ${fmtBps(s.floorBps)} floor forever:\ngnokey maketx call -pkgpath "${pkg}" -func Redeem -args "${s.symbol}" -send "${unitsBig.toString()}${s.denom}" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
+        cli = [
+          `# Minting closed after ExpiryHeight; redeem at ${fmtBps(s.floorBps)} floor forever:`,
+          `gnokey maketx call \\`,
+          `  -pkgpath "${pkg}" \\`,
+          `  -func Redeem -args "${s.symbol}" \\`,
+          `  -send "${unitsBig.toString()}${s.denom}" \\`,
+          `  -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast \\`,
+          `  -chainid ${net.chainId} -remote ${net.rpc} <key>`,
+        ].join("\n");
       } else {
         mintBtn.textContent = s.reclaimed ? "Series Reclaimed" : "Series Expired";
         cli = s.reclaimed
           ? `# Series ${s.symbol} has been reclaimed.`
-          : `# Series ${s.symbol} has expired; issuer can reclaim unspent backing:\ngnokey maketx call -pkgpath "${pkg}" -func ReclaimExpired -args "${s.symbol}" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <issuer-key>`;
+          : [
+              `# Series ${s.symbol} expired; issuer can reclaim unspent backing:`,
+              `gnokey maketx call \\`,
+              `  -pkgpath "${pkg}" \\`,
+              `  -func ReclaimExpired -args "${s.symbol}" \\`,
+              `  -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast \\`,
+              `  -chainid ${net.chainId} -remote ${net.rpc} <issuer-key>`,
+            ].join("\n");
       }
     } else if (s.mode === 3) {
       mintBtn.disabled = false;
       const unitSponsor = (backingBig * BigInt(s.matchBps)) / 10000n;
       const pay = (backingBig - unitSponsor) * unitsBig;
-      cli = `gnokey maketx call -pkgpath "${pkg}" -func CoFundMint -args "${s.symbol}" -args "" -send ${pay.toString()}ugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
+      cli = [
+        `gnokey maketx call \\`,
+        `  -pkgpath "${pkg}" \\`,
+        `  -func CoFundMint -args "${s.symbol}" -args "" \\`,
+        `  -send ${pay.toString()}ugnot -gas-fee 100000ugnot -gas-wanted 25000000 \\`,
+        `  -broadcast -chainid ${net.chainId} \\`,
+        `  -remote ${net.rpc} <key>`,
+      ].join("\n");
       mintBtn.textContent = `Co-Fund Mint ${fmtInt(state.simUnits)} ${s.symbol} via Adena`;
     } else {
       mintBtn.disabled = false;
       const pay = mintCostBigInt(s, state.simUnits, state.simHeight);
       const unitsArg = state.isV2 ? ` -args "${unitsBig.toString()}"` : "";
-      cli = `gnokey maketx call -pkgpath "${pkg}" -func Mint -args "${s.symbol}" -args ""${unitsArg} -send ${pay.toString()}ugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid ${net.chainId} -remote ${net.rpc} <key>`;
+      cli = [
+        `gnokey maketx call \\`,
+        `  -pkgpath "${pkg}" \\`,
+        `  -func Mint -args "${s.symbol}" -args ""${unitsArg} \\`,
+        `  -send ${pay.toString()}ugnot -gas-fee 100000ugnot -gas-wanted 25000000 \\`,
+        `  -broadcast -chainid ${net.chainId} \\`,
+        `  -remote ${net.rpc} <key>`,
+      ].join("\n");
       mintBtn.textContent = `Mint ${fmtInt(state.simUnits)} ${s.symbol} via Adena`;
     }
     $("cliSnippet").querySelector("code").textContent = cli;
