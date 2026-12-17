@@ -1,6 +1,6 @@
-# MintMark: final demo video script (`mintmark-final-v3-1080p.mp4`, 1:45)
+# MintMark: final demo video script (`mintmark-final-v3-1080p.mp4`, 1:47)
 
-Published demo: **https://youtu.be/pWtjB4459ME** (1:45 1080p YouTube demo with English narration, calm BGM, and captions; `104.8 s`, `1920x1080`, `30 fps`, H.264, SRT in `mintmark-final-v3-1080p.en.srt`, 16 cues). v3 shortens the opening AI hook from `7.8 s` to `2.9 s` so the live kiosk appears at `0:03`. The earlier `1:50` cut (`mintmark-final-1080p-nocaps.mp4` + `mintmark-final-1080p.en.srt`) stays available if a caption-free base is needed.
+Published demo: **https://youtu.be/4r9Rd4ag7Tk** (1:47 1080p YouTube demo with English narration, calm BGM, and captions; `106.9s`, `1920x1080`, `30 fps`, H.264, SRT in `mintmark-final-v3-1080p.en.srt`, 16 cues). v3 shortens the opening AI hook from `7.8 s` to `2.9 s` so the live kiosk appears at `0:03`. The earlier `1:50` cut (`mintmark-final-1080p-nocaps.mp4` + `mintmark-final-1080p.en.srt`) stays available if a caption-free base is needed.
 
 - **Recorded:** `2026-12-10 05:17 UTC` on live `onyx-1` (gnoweb, GnoScan, and the companion page at https://mintmark-app-seven.vercel.app).
 - **Transactions shown (from the 2026-12-10 seed run, no new TX signed):**
@@ -17,7 +17,7 @@ Published demo: **https://youtu.be/pWtjB4459ME** (1:45 1080p YouTube demo with E
 | 0:45 to 1:02 | Live gnoweb `mintmark/v2:s/brew`: vault `g1ka7...p0z` holds 1,750,000 ugnot (500,000 owed to holders + 1,250,000 sponsor pool, `SOLVENT`); Allowlisted Merchant Realms binds the kiosk's payout to `g1az8...kldd`. | "On gnoweb: the brew vault, g1ka7...p0z, is the one that paid." / "It holds 1,750,000: 500,000 owed to holders + 1,250,000 sponsor pool. SOLVENT." / "The issuer bound the kiosk's payout to g1az8...kldd. The kiosk can't change it." |
 | 1:03 to 1:26 | Live companion page (https://mintmark-app-seven.vercel.app): reads the same realms over RPC (4 vaults, all 100%+ solvent); `freigeld` block slider dragged to a future block (`computed (no TX)`) hitting the 60% floor (60,000 ugnot to holder, 40,000 ugnot to commons). | "The companion page reads the same realms over RPC: 4 vaults, all 100%+ solvent." / "freigeld notes lose value over time. A future block, computed (no TX)..." / "...a note stops at its 60% floor: 60,000 to the holder, 40,000 to the commons." |
 | 1:27 to 1:39 | Live GnoScan late-mint TX `TfKb021ffL...` (block `1745637`, TX of `2026-12-10 00:15:57 UTC`): `Mint("flash", 100)` with 100,000 ugnot attached; **Events** expanded showing `MintMarkNotesMinted` (`backing: 78000`, `refund: 22000`). | "A late mint on GnoScan: Mint(\"flash\", 100) with 100,000 ugnot attached." / "It took what the notes were worth then: 78,000 backing, 22,000 refunded." |
-| 1:39 to 1:45 | Typeset end card: MintMark, one-line summary, companion URL, GitHub URL, `onyx-1` realm path, and `"Testnet only (onyx-1). Activity so far comes from the team's own wallets. Not audited."` | *(end card text only)* |
+| 1:39 to 1:47 | Typeset end card: MintMark, one-line summary, companion URL, GitHub URL, `onyx-1` realm path, and `"Testnet only (onyx-1). Activity so far comes from the team's own wallets. Not audited."` | *(end card text only)* |
 
 See [VIDEO_FIRST_30S.md](VIDEO_FIRST_30S.md) for the opening 30-second breakdown.
 
@@ -25,4 +25,4 @@ See [VIDEO_FIRST_30S.md](VIDEO_FIRST_30S.md) for the opening 30-second breakdown
 
 ### Earlier 2:45 draft (not used for submission)
 
-This file originally drafted a 2:45 (165 s) cut with a live Adena payment and terminal test run (`gno test` 57 PASS + `verify_local_gnodev.sh`). The published v3 cut (https://youtu.be/pWtjB4459ME, 1:45 1080p YouTube demo with English narration, calm BGM, and captions) supersedes that draft using existing `onyx-1` seed transactions, recorded at `1440x810` DPR `8/3` so gnoweb block numbers do not wrap.
+This file originally drafted a 2:45 (165 s) cut with a live Adena payment and terminal test run (`gno test` 57 PASS + `verify_local_gnodev.sh`). The published v3 cut (https://youtu.be/4r9Rd4ag7Tk, 1:47 / 106.9s 1080p YouTube demo with English narration, calm BGM, and captions) supersedes that draft using existing `onyx-1` seed transactions, recorded at `1440x810` DPR `8/3` so gnoweb block numbers do not wrap.

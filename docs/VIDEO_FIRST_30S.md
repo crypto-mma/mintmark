@@ -1,10 +1,10 @@
 # MintMark: the first 30 seconds of `mintmark-final-v3-1080p.mp4`
 
-The opening shows money moving before explaining architecture. Every product frame is recorded live from `onyx-1` (v2, namespace `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2`) at **`2026-12-10 05:17 UTC`**, using the existing seed purchase at block `1745624` (no new transaction was signed). v3 (`1:45`, `104.8 s`) shortens the AI hook from `7.8 s` to `2.9 s` so the live kiosk appears at `0:03`. Everything after the hook is the same recording as the earlier `1:50` cut. The full shot list is in [DEMO_SCRIPT_165S.md](DEMO_SCRIPT_165S.md).
+The opening shows money moving before explaining architecture. Every product frame is recorded live from `onyx-1` (v2, namespace `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2`) at **`2026-12-10 05:17 UTC`**, using the existing seed purchase at block `1745624` (no new transaction was signed). v3 (`1:47`, `106.9s`) shortens the AI hook from `7.8 s` to `2.9 s` so the live kiosk appears at `0:03`. Everything after the hook is the same recording as the earlier `1:50` cut. The full shot list is in [DEMO_SCRIPT_165S.md](DEMO_SCRIPT_165S.md).
 
 Recording specs:
 
-- Published at https://youtu.be/pWtjB4459ME (1:45 1080p YouTube demo with English narration, calm BGM, and captions; `1920x1080`, `30 fps`, H.264; captions in `mintmark-final-v3-1080p.en.srt`, 16 cues).
+- Published at https://youtu.be/4r9Rd4ag7Tk (1:47 / 106.9s 1080p YouTube demo with English narration, calm BGM, and captions; `1920x1080`, `30 fps`, H.264; captions in `mintmark-final-v3-1080p.en.srt`, 16 cues).
 - Live pages captured at `1440x810` DPR `8/3` (`3840x2160` source frames) so gnoweb receipt block numbers stay on one line and zoom callouts stay sharp.
 - Every live frame is badged with the source and UTC timestamp; the `0:00` to `0:02.9` hook is explicitly labelled as AI-generated (Veo 3.1).
 
@@ -20,4 +20,4 @@ Notes:
 
 - Every number in the captions is asserted directly against the live page text logged during recording.
 - Expand the **Events** tab on GnoScan to see note amounts and burn events, because GnoScan's Send field omits note amounts. `g17s7jujl8a5a6zlvhyyl6que3s5pja5rw03n4pj` is the `mintmark/v2` realm address.
-- **Note on the earlier draft:** An earlier draft planned a fresh live `Buy("water")` (`10 brew` to `10,000 ugnot`) transaction. The published v3 cut (https://youtu.be/pWtjB4459ME) keeps the same "money moves first, only what is on screen" rule using the already-confirmed block `1745624` seed purchase so no extra testnet transaction was needed.
+- **Note on the earlier draft:** An earlier draft planned a fresh live `Buy("water")` (`10 brew` to `10,000 ugnot`) transaction. The published v3 cut (https://youtu.be/4r9Rd4ag7Tk) keeps the same "money moves first, only what is on screen" rule using the already-confirmed block `1745624` seed purchase so no extra testnet transaction was needed.
