@@ -1,7 +1,14 @@
-# MintMark Benchmark
+# Benchmark
 
-**Comparison target.** MintMark settles a merchant voucher purchase in one transaction (`Buy` with native `BankerTypeRealmIssue` coins attached and a per-transaction `BankerTypeOriginSend` banker), compared against the standard two-transaction `approve` plus `transferFrom` flow used by ERC-20 and GRC-20 token contracts. See [baseline.md](baseline.md).
+**What is compared.** A MintMark purchase is one transaction: `Buy` with the vouchers attached. The usual token checkout is two: `approve`, then `transferFrom`. [baseline.md](baseline.md) explains the baseline.
 
-**Conditions.** `make bench` queries live `onyx-1` RPC for the actual gas and event outcomes of MintMark v2's on-chain kiosk purchases (`n=3`, blocks `1745624`, `1745625`, `1745704`) and demurrage lifecycle transactions (`1745637`, `1745648`), and runs the full `gno test -v` suite (`n=57`) on `gno v1.8.1`. Raw numbers are written to [results.json](results.json).
+**How it is measured.** `make bench` reads the gas and events of the mainnet (`gnoland-1`) purchase at block 2453718 and the three mints at blocks 2453713, 2453715 and 2453716, then runs all 68 tests with `gno` v1.8.1. Raw output: [results.json](results.json).
 
-**Limits.** Measurements come from a single public testnet (`onyx-1`) with team-signed seed and verification transactions (`n=3` live kiosk purchases). They measure transaction count, on-chain gas, and integer rounding invariance under Gno `v1.8.1`, not mainnet throughput or multi-user concurrency.
+| | Samples | Gas used |
+| --- | ---: | ---: |
+| Kiosk `Buy` | 1 | 16,405,540 |
+| Mint (three kinds) | 3 | 11,571,482 on average |
+
+**Limits.** There is one mainnet purchase, so its gas is a single observation, not an average. The team wallet signed all four transactions. The comparison is the number of transactions; we did not measure the gas of an `approve` and `transferFrom` checkout.
+
+Hackathon testnet results are in [docs/history/testnet/bench](../docs/history/testnet/bench).

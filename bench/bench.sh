@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Measures MintMark v2 directly from live onyx-1 transactions and the local
+# Measures MintMark v2 directly from live gnoland-1 transactions and the local
 # gno v1.8.1 test suite, writing reproducible raw data to bench/results.json.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 export PATH="$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin:/opt/homebrew/bin:$PATH"
-REMOTE="${REMOTE:-https://rpc.onyx.testnets.gno.land:443}"
+REMOTE="${REMOTE:-https://rpc.gno.land:443}"
 OUT_FILE="${OUT_FILE:-$ROOT_DIR/bench/results.json}"
 
 TEST_LOG="$(mktemp)"
 trap 'rm -f "$TEST_LOG"' EXIT
-gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk >"$TEST_LOG" 2>&1
+gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk ./r/mintmark_market ./examples/accept_vouchers >"$TEST_LOG" 2>&1
 tail -n 10 "$TEST_LOG"
 
 python3 - "$REMOTE" "$OUT_FILE" "$TEST_LOG" <<'PY'
@@ -53,52 +53,39 @@ def stats_summary(values):
         "max": sv[-1] if n else 0,
     }
 
-kiosk_txs = [
-    ("Buy mead #1 (500 brew -> 500,000 ugnot)",     1745624, "GCW4JvbQX0Wv7/G0AYb59hhQzX0AoECGiA0bpk8vLkI="),
-    ("Buy coffee (250 freigeld -> 250,000 ugnot)",  1745625, "uYFxg5F1yKOQWy+rwakvCyqRPuO86AhfJ5BSo702mso="),
-    ("Buy mead #2 (500 brew -> 500,000 ugnot)",     1745704, "RvRJtJucdCU8gNIvkMgeot1ydT+jd6Kstyu+rH9sM/c="),
-]
-kiosk_records = []
-kiosk_failures = 0
-for label, exp_h, b64 in kiosk_txs:
-    res = fetch_tx(b64)
-    tr = res["tx_result"]
-    err = tr["ResponseBase"].get("Error")
-    if err is not None:
-        kiosk_failures += 1
-    kiosk_records.append({
-        "label": label,
-        "height": int(res["height"]),
-        "tx_hash": b64,
-        "tx_count": 1,
-        "approve_tx_count": 0,
-        "gas_used": int(tr["GasUsed"]),
-        "ok": err is None,
-    })
+def measure(txs):
+    records = []
+    for label, height, b64 in txs:
+        res = fetch_tx(b64)
+        assert int(res["height"]) == height, f"{label}: height {res['height']} != {height}"
+        tr = res["tx_result"]
+        records.append({
+            "label": label,
+            "height": height,
+            "tx_hash": b64,
+            "gas_used": int(tr["GasUsed"]),
+            "ok": tr["ResponseBase"].get("Error") is None,
+        })
+    return records
 
-demurrage_txs = [
-    ("Late mint 100 flash (78,000 backing + 22,000 refund)", 1745637, "TfKb021ffLCQLAA2ApdPKu84fCfDvjv+wEP2dle0780="),
-    ("Post-expiry redeem 100 flash at 60% floor (60,000 ugnot)", 1745648, "DKjLMfRQjGGmHJ57ocS66ZKYgQpo45zndqn7gq5fF7U="),
-]
-demurrage_records = []
-demurrage_failures = 0
-for label, exp_h, b64 in demurrage_txs:
-    res = fetch_tx(b64)
-    tr = res["tx_result"]
-    err = tr["ResponseBase"].get("Error")
-    if err is not None:
-        demurrage_failures += 1
-    demurrage_records.append({
-        "label": label,
-        "height": int(res["height"]),
-        "tx_hash": b64,
-        "gas_used": int(tr["GasUsed"]),
-        "ok": err is None,
-    })
+def gas_summary(records):
+    return {
+        **stats_summary([r["gas_used"] for r in records]),
+        "failures": sum(not r["ok"] for r in records),
+    }
+
+kiosk_records = measure([
+    ("Buy water (10 brew -> 10,000 ugnot)", 2453718, "szf4hm2SrEZaIn2urz27Vg6ln0NoUl1ggO1M7ssOvP4="),
+])
+mint_records = measure([
+    ("Mint 100 grant", 2453713, "VxeZwt0fWDZ3gQahNCrt4AvRqA0hfPvcbfWGmOK8lrc="),
+    ("Mint 100 freigeld", 2453715, "xXEFo5AjiIYNCEAHDqbhGxmkl9ZWxgs7SdnJWA7X36E="),
+    ("CoFundMint 20 brew", 2453716, "t3fu3reeGTab5uUwLVY/Rffe0xifuojkOxWEImOiLMs="),
+])
 
 result = {
     "measured_at_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    "chain_id": "onyx-1",
+    "chain_id": "gnoland-1",
     "namespace": "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2",
     "checkout_comparison": {
         "baseline_tx_count": 2,
@@ -106,16 +93,12 @@ result = {
         "mintmark_tx_count": 1,
         "mintmark_approve_tx_count": 0,
         "tx_reduction_pct": 50.0,
-        "onyx_live_kiosk_gas": {
-            **stats_summary([r["gas_used"] for r in kiosk_records]),
-            "failures": kiosk_failures,
-        },
+        "live_kiosk_gas": gas_summary(kiosk_records),
         "samples": kiosk_records,
     },
-    "demurrage_lifecycle_onyx": {
-        **stats_summary([r["gas_used"] for r in demurrage_records]),
-        "failures": demurrage_failures,
-        "samples": demurrage_records,
+    "mint_gas": {
+        **gas_summary(mint_records),
+        "samples": mint_records,
     },
     "gno_test_suite": {
         "n": len(pass_matches) + len(fail_matches),
@@ -130,5 +113,7 @@ with open(out_file, "w") as f:
     json.dump(result, f, indent=2)
     f.write("\n")
 
-print(f"Wrote {out_file}: kiosk n={result['checkout_comparison']['onyx_live_kiosk_gas']['n']} mean_gas={result['checkout_comparison']['onyx_live_kiosk_gas']['mean']} failures={kiosk_failures}; tests={result['gno_test_suite']['passed']}/{result['gno_test_suite']['n']}")
+kiosk = result["checkout_comparison"]["live_kiosk_gas"]
+tests = result["gno_test_suite"]
+print(f"Wrote {out_file}: kiosk n={kiosk['n']} gas={kiosk['mean']} failures={kiosk['failures']}; tests={tests['passed']}/{tests['n']}")
 PY
