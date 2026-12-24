@@ -143,7 +143,7 @@ func renderKioskHome(res *mux.ResponseWriter, req *mux.Request) {
 			cards = append(cards, card)
 
 			cli.WriteString(ufmt.Sprintf("# Buy %s (%d %s -> %d ugnot instant merchant settlement)\n", it.Name, it.PriceUnits, it.Symbol, holderOut))
-			cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func Buy -args %q -send %q -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <key>\n\n", pkgPath, it.ID, sendVal, runtime.ChainID()))
+			cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func Buy -args %q -send %q -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote %s <key>\n\n", pkgPath, it.ID, sendVal, runtime.ChainID(), mintmark.RPCRemote()))
 		}
 		out.WriteString(md.ColumnsN(cards, 3, false))
 		out.WriteString("\n")

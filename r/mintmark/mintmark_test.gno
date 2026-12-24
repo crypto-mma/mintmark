@@ -537,3 +537,8 @@ func TestKioskURLKeepsVersionSuffix(t *testing.T) {
 	baseURL = "/r/g1abc/mintmark/vx"
 	uassert.Equal(t, "/r/g1abc/mintmark/vx_kiosk", kioskBaseURL())
 }
+
+func TestRPCRemoteMatchesChain(t *testing.T) {
+	uassert.Equal(t, "https://rpc.gno.land:443", rpcRemoteFor("gnoland-1"))
+	uassert.Equal(t, "https://rpc.onyx.testnets.gno.land:443", rpcRemoteFor("onyx-1"))
+}

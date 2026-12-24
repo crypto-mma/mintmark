@@ -380,21 +380,21 @@ func renderSeriesDetail(res *mux.ResponseWriter, req *mux.Request) {
 	var cli strings.Builder
 	if isExpired && !s.Reclaimed {
 		cli.WriteString(ufmt.Sprintf("# Issuer: take back the unspent backing of expired series %s\n", sym))
-		cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func ReclaimExpired -args %q -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <issuer-key>\n", pkgPath, sym, runtime.ChainID()))
+		cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func ReclaimExpired -args %q -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote %s <issuer-key>\n", pkgPath, sym, runtime.ChainID(), RPCRemote()))
 	} else if !s.Reclaimed {
 		if s.Spec.Mode == banknote.ModeCoFunded {
 			userCost, _, _, _ := banknote.CoFundSplit(s.Spec, cliUnits)
 			cli.WriteString(ufmt.Sprintf("# Co-fund mint %d %s (pay %d ugnot, sponsor matches the rest)\n", cliUnits, sym, userCost))
-			cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func CoFundMint -args %q -args \"\" -send %dugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <key>\n", pkgPath, sym, userCost, runtime.ChainID()))
+			cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func CoFundMint -args %q -args \"\" -send %dugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote %s <key>\n", pkgPath, sym, userCost, runtime.ChainID(), RPCRemote()))
 		} else {
 			if !s.Spec.IsExpired(now) {
 				cli.WriteString(ufmt.Sprintf("# Mint %d %s at today's price (any overpayment is refunded in the same transaction)\n", cliUnits, sym))
-				cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func Mint -args %q -args \"\" -args %d -send %dugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <key>\n\n", pkgPath, sym, cliUnits, mintCostNow(s, cliUnits, now), runtime.ChainID()))
+				cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func Mint -args %q -args \"\" -args %d -send %dugnot -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote %s <key>\n\n", pkgPath, sym, cliUnits, mintCostNow(s, cliUnits, now), runtime.ChainID(), RPCRemote()))
 			}
 			if !s.Spec.MerchantOnly {
 				redeemUnits := minInt64(5, s.Spec.MaxSupply)
 				cli.WriteString(ufmt.Sprintf("# Direct 1-Tx redeem %d %s (no approve() needed)\n", redeemUnits, sym))
-				cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func Redeem -args %q -send \"%d%s\" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote https://rpc.onyx.testnets.gno.land:443 <key>\n", pkgPath, sym, redeemUnits, denom, runtime.ChainID()))
+				cli.WriteString(ufmt.Sprintf("gnokey maketx call -pkgpath %q -func Redeem -args %q -send \"%d%s\" -gas-fee 100000ugnot -gas-wanted 25000000 -broadcast -chainid %s -remote %s <key>\n", pkgPath, sym, redeemUnits, denom, runtime.ChainID(), RPCRemote()))
 			}
 		}
 	} else {
@@ -601,4 +601,17 @@ func renderAPIState(res *mux.ResponseWriter, req *mux.Request) {
 	sb.WriteString(`]}`)
 
 	res.Write(sb.String())
+}
+
+// RPCRemote returns the public RPC endpoint of the chain this realm runs on,
+// for the copy-pasteable gnokey commands here and in the kiosk.
+func RPCRemote() string {
+	return rpcRemoteFor(runtime.ChainID())
+}
+
+func rpcRemoteFor(chainID string) string {
+	if chainID == "gnoland-1" {
+		return "https://rpc.gno.land:443"
+	}
+	return "https://rpc.onyx.testnets.gno.land:443"
 }
