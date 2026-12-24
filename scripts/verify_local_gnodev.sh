@@ -28,16 +28,22 @@ printf 'source bonus chronic canvas draft south burst lottery vacant surface sol
   gnokey add dev -home "$TMP_DIR/keys" -recover -insecure-password-stdin -nobackup >/dev/null
 
 cd "$TMP_DIR"
-gnodev local -node-rpc-listener 127.0.0.1:26657 -web-listener 127.0.0.1:8888 -no-watch > "$TMP_DIR/gnodev.log" 2>&1 &
+gnodev local -remote gno.land=https://rpc.gno.land:443 -node-rpc-listener 127.0.0.1:26657 -web-listener 127.0.0.1:8888 -no-watch > "$TMP_DIR/gnodev.log" 2>&1 &
 GPID=$!
 if [ -z "${KEEP_NODE:-}" ]; then trap "kill $GPID 2>/dev/null || true" EXIT; else echo "KEEP_NODE set: gnodev stays up (pid $GPID)"; fi
 
-for i in $(seq 1 40); do
-  if grep -q "node is ready" "$TMP_DIR/gnodev.log" 2>/dev/null; then
+# The first run on a machine also downloads the registry, so allow two minutes.
+for i in $(seq 1 240); do
+  if grep -q "node is ready" "$TMP_DIR/gnodev.log" 2>/dev/null || ! kill -0 "$GPID" 2>/dev/null; then
     break
   fi
   sleep 0.5
 done
+if ! grep -q "node is ready" "$TMP_DIR/gnodev.log"; then
+  echo "ERROR: gnodev did not start; last lines of its log:" >&2
+  tail -n 20 "$TMP_DIR/gnodev.log" >&2
+  exit 1
+fi
 
 MINTMARK_PKG="gno.land/r/${DEV_ADDR}/mintmark/v2"
 KIOSK_PKG="gno.land/r/${DEV_ADDR}/mintmark_kiosk/v2"
@@ -123,13 +129,20 @@ job() { qeval "${REGISTRY_PKG}.$1($2)"; }
 opened() { sed -n 's/^(\([0-9]*\) uint64)$/\1/p'; }
 
 echo "=== Lamplighter keeper: a registry run sweeps freigeld to its commons ==="
-JOB="$(call_dev "$KEEPER_PKG" Open "" "freigeld" "0" "3600" "200000" "10" | opened)"
+JOB="$(call_dev "$KEEPER_PKG" Open "" "freigeld" "0" "0" "200000" "10" | opened)"
 call_dev "$REGISTRY_PKG" Fund "200000ugnot" "$JOB" >/dev/null
 C0="$(bal "$PATRON_ADDR" ugnot)"; C0="${C0:-0}"
 call_dev "$REGISTRY_PKG" Exec "" "$JOB" | grep -E '(TX HASH|GAS USED|STORAGE)'
 C1="$(bal "$PATRON_ADDR" ugnot)"
 echo "job ${JOB} moved $((C1 - C0)) ugnot to the commons; oil left $(job Balance "$JOB")"
-[ "$((C1 - C0))" -ge 10 ] && [ "$(job Balance "$JOB")" = "0" ] && [ "$(job IsDue "$JOB")" = "false" ]
+[ "$((C1 - C0))" -ge 10 ] && [ "$(job Balance "$JOB")" = "0" ] && [ "$(job Done "$JOB")" = "true" ]
+
+echo "=== Lamplighter keeper: a repeating job must sweep at least its reward ==="
+if OUT="$(call_dev "$KEEPER_PKG" Open "" "freigeld" "0" "3600" "200000" "199999" 2>&1)"; then
+  echo "ERROR: a repeating job with minSweep below its reward must be refused" >&2; exit 1
+fi
+printf '%s' "$OUT" | grep -q "a repeating job needs minSweep of at least its reward"
+echo "PASS: minSweep 199999 refused for a repeating job that pays 200000"
 
 echo "=== Lamplighter keeper: too little to sweep reverts the whole run ==="
 IDLE="$(call_dev "$KEEPER_PKG" Open "" "freigeld" "0" "0" "200000" "1000000000" | opened)"
@@ -146,6 +159,12 @@ call_dev "$KEEPER_PKG" Close "" "$IDLE" >/dev/null
 [ "$(job Exists "$IDLE")" = "false" ]
 
 echo "=== Lamplighter sponsor: brew vouchers become oil for an accepted job ==="
+JOB="$(call_dev "$KEEPER_PKG" Open "" "freigeld" "0" "0" "200000" "10" | opened)"
+B0="$(bal "$DEV_ADDR" "/${MINTMARK_PKG}:brew")"
+call_dev "$MINTMARK_PKG" CoFundMint "100000ugnot" "brew" "" >/dev/null
+B1="$(bal "$DEV_ADDR" "/${MINTMARK_PKG}:brew")"
+echo "100000 ugnot minted $((B1 - B0)) brew"
+[ "$((B1 - B0))" = "200" ]
 if OUT="$(call_dev "$SPONSOR_PKG" Sponsor "200/${MINTMARK_PKG}:brew" "brew" "$JOB" 2>&1)"; then
   echo "ERROR: a job the issuer has not accepted must be refused" >&2; exit 1
 fi
@@ -157,6 +176,9 @@ call_dev "$SPONSOR_PKG" Sponsor "200/${MINTMARK_PKG}:brew" "brew" "$JOB" | grep 
 [ "$(job Balance "$JOB")" = "200000" ] && [ "$(qeval "${REGISTRY_PKG}.Unaccounted()")" = "0" ]
 [ -z "$(bal "$JOB_ADDR" ugnot)" ]
 echo "PASS: unaccepted job refused, then 200 brew credited 200000 ugnot to job ${JOB}"
+call_dev "$REGISTRY_PKG" Exec "" "$JOB" | grep -E '(TX HASH|GAS USED|STORAGE)'
+[ "$(job Balance "$JOB")" = "0" ] && [ "$(job Done "$JOB")" = "true" ]
+echo "PASS: job ${JOB} ran on oil paid with vouchers"
 
 echo "=== Lamplighter sponsor: a credit the registry refuses gives the vouchers back ==="
 ONCE="$(call_dev "$KEEPER_PKG" Open "" "freigeld" "0" "0" "50000" "10" | opened)"

@@ -14,6 +14,11 @@
 // a discount, spend them on a job of their own, and cancel it for the full
 // backing. Accept a job only if you would trust its owner as a merchant.
 //
+// Trusting the owner is not enough. The reward goes to whoever calls Exec, and
+// that can be the person who bought the vouchers at a discount: they fill the
+// job, run it and keep the reward. Accept only a job whose reward is close to
+// what a run costs, and which runs only when there is real work to do.
+//
 // This realm has no admin and no state, and it never holds GNOT.
 package mintmark_sponsor
 
@@ -76,7 +81,8 @@ func Sponsor(cur realm, symbol string, id uint64) int64 {
 }
 
 // JobAddress returns the address an issuer passes to mintmark.AddMerchant to
-// accept a job. It panics for a job the registry does not hold, so that nobody
+// accept a job. Never send coins to it directly: this realm has no function
+// that could return them. It panics for a job the registry does not hold, so that nobody
 // accepts an id that a stranger could still register.
 func JobAddress(id uint64) address {
 	if !registry.Exists(id) {

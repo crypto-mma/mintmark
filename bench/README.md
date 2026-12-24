@@ -2,7 +2,7 @@
 
 **What is compared.** A MintMark purchase is one transaction: `Buy` with the vouchers attached. The usual token checkout is two: `approve`, then `transferFrom`. [baseline.md](baseline.md) explains the baseline.
 
-**How it is measured.** `make bench` reads the gas and events of the mainnet (`gnoland-1`) purchase at block 2453718 and the three mints at blocks 2453713, 2453715 and 2453716, then runs all 85 tests with `gno` v1.8.1. Raw output: [results.json](results.json).
+**How it is measured.** `make bench` reads the gas and events of the mainnet (`gnoland-1`) purchase at block 2453718 and the three mints at blocks 2453713, 2453715 and 2453716, then runs all 86 tests with `gno` v1.8.1. Raw output: [results.json](results.json).
 
 | | Samples | Gas used |
 | --- | ---: | ---: |

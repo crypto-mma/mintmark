@@ -14,7 +14,7 @@ Prepaid community vouchers on Gno.land: fully backed by GNOT, spent in one trans
 
 | Criterion | What to look at | Check it |
 | --- | --- | --- |
-| **Technical quality (40%)** | Vouchers are coins the chain itself tracks. Each series keeps its GNOT in its own on-chain account. A purchase burns the vouchers and pays the shop in the same transaction. 85 tests pass. | [Mainnet purchase](https://gnoscan.io/transactions/details?txhash=szf4hm2SrEZaIn2urz27Vg6ln0NoUl1ggO1M7ssOvP4%3D&chainId=gnoland-1), [guards with code lines](#guards), `make test` |
+| **Technical quality (40%)** | Vouchers are coins the chain itself tracks. Each series keeps its GNOT in its own on-chain account. A purchase burns the vouchers and pays the shop in the same transaction. 86 tests pass. | [Mainnet purchase](https://gnoscan.io/transactions/details?txhash=szf4hm2SrEZaIn2urz27Vg6ln0NoUl1ggO1M7ssOvP4%3D&chainId=gnoland-1), [guards with code lines](#guards), `make test` |
 | **User appeal (20%)** | Pick a voucher, wait a few days, spend it, and see who gets paid. No wallet or sign-up. It reads the live mainnet vaults. | [Open the trial](https://mintmark-app-seven.vercel.app/#try) |
 | **Creativity (20%)** | Three kinds of voucher: one expires, one slowly loses value to a shared pool, one is half paid by a sponsor. The issuer, not the shop's software, decides where the money goes. | [Three kinds of notes](#three-kinds-of-notes) |
 | **Docs & demo (20%)** | A tested example another realm can copy, and one command that compares the code on chain with this repo. | [INTEGRATE.md](docs/INTEGRATE.md), `make verify` |
@@ -102,7 +102,7 @@ web/                         static page: no-wallet trial, live vaults, public u
 
 ```bash
 make verify   # compare mainnet with this checkout, about 10 seconds; needs python3, no wallet
-make test     # lint and run all 85 tests; needs gno v1.8.1
+make test     # lint and run all 86 tests; needs gno v1.8.1
 make e2e      # every flow on a local gnodev chain; needs gno, gnodev and gnokey
 make bench    # rebuild bench/results.json from mainnet transactions and the test run
 

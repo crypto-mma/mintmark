@@ -275,6 +275,8 @@ func TestRender(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(page, JobAddress(id).String()))
 	uassert.True(t, strings.Contains(page, RegistryAddress().String()))
 	uassert.True(t, strings.Contains(page, jobOwner))
+	uassert.True(t, strings.Contains(page, "Before you accept"))
+	uassert.True(t, strings.Contains(page, "Do not send GNOT to the merchantAddr"))
 	for _, bad := range []string{"job/999999", "job/x", "job/-1"} {
 		uassert.True(t, strings.Contains(Render(bad), "No such job"))
 	}

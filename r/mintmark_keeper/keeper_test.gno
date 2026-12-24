@@ -104,13 +104,41 @@ func TestOpenRejectsBadParameters(cur realm, t *testing.T) {
 	uassert.Equal(t, 0, jobs.Size())
 }
 
+// Anyone can send GNOT to a vault to reach minSweep. In a repeating job that
+// must never cost less than the reward it unlocks.
+func TestRepeatingJobSweepsAtLeastItsReward(cur realm, t *testing.T) {
+	newDemurrageSeries(cur, "krepeat")
+	const reward = RewardOnceListFull
+	testing.SetRealm(testing.NewUserRealm(operator))
+	uassert.AbortsWithMessage(t, cur, "a repeating job needs minSweep of at least its reward", func() {
+		Open(cross(cur), "krepeat", 0, 3600, reward, reward-1)
+	})
+	uassert.Equal(t, 0, jobs.Size())
+
+	once := open(cur, "krepeat", 0, reward, 1)
+	repeating := open(cur, "krepeat", 3600, reward, reward)
+	fund(cur, repeating, reward)
+
+	// Nothing has decayed, so the whole sweep is what the runner sent.
+	testing.IssueCoins(mintmark.SeriesSubAddr("krepeat"), ugnot(reward))
+	testing.SetRealm(testing.NewUserRealm(lighter))
+	registry.Exec(cross(cur), repeating)
+	uassert.Equal(t, reward, ugnotOf(commons))
+	uassert.Equal(t, reward, ugnotOf(lighter))
+
+	testing.SetRealm(testing.NewUserRealm(operator))
+	Close(cross(cur), once)
+	Close(cross(cur), repeating)
+}
+
 // A stranger runs the job: the commons gets the decayed value and the stranger
 // gets the reward. A repeating job then waits for its next slot.
 func TestStrangerSweepsTheCommons(cur realm, t *testing.T) {
 	newDemurrageSeries(cur, "kgood")
-	id := open(cur, "kgood", 3600, RewardWhileListFills, 500)
+	reward := units * backing / 5
+	id := open(cur, "kgood", 3600, reward, reward)
 	uassert.True(t, strings.Contains(Render(""), "Out of oil"))
-	fund(cur, id, 2*RewardWhileListFills)
+	fund(cur, id, 2*reward)
 
 	testing.SkipHeights(decay / 2) // half way to the floor: 20% has decayed
 	uassert.True(t, strings.Contains(Render(""), "Due now"))
@@ -119,8 +147,8 @@ func TestStrangerSweepsTheCommons(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(lighter))
 	registry.Exec(cross(cur), id)
 	uassert.Equal(t, units*backing/5, ugnotOf(commons))
-	uassert.Equal(t, RewardWhileListFills, ugnotOf(lighter))
-	uassert.Equal(t, RewardWhileListFills, registry.Balance(id))
+	uassert.Equal(t, reward, ugnotOf(lighter))
+	uassert.Equal(t, reward, registry.Balance(id))
 	uassert.False(t, registry.IsDue(id))
 	uassert.True(t, strings.Contains(Render(""), "Next due at Unix time"))
 
@@ -129,7 +157,7 @@ func TestStrangerSweepsTheCommons(cur realm, t *testing.T) {
 	// Closing returns the unspent oil to the operator, not to the caller's pick.
 	testing.SetRealm(testing.NewUserRealm(operator))
 	Close(cross(cur), id)
-	uassert.Equal(t, RewardWhileListFills, ugnotOf(operator))
+	uassert.Equal(t, reward, ugnotOf(operator))
 }
 
 // The live test uses a job that runs once and is closed afterwards.

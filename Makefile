@@ -7,7 +7,7 @@ PKGS = ./p/banknote ./r/mintmark ./r/mintmark_kiosk ./r/mintmark_market ./r/mint
 verify:
 	./scripts/verify_mainnet_live.sh
 
-# Lint and run all 85 Gno unit, invariant, and security tests (requires gno v1.8.1).
+# Lint and run all 86 Gno unit, invariant, and security tests (requires gno v1.8.1).
 test:
 	gno lint $(PKGS)
 	gno test -v $(PKGS)

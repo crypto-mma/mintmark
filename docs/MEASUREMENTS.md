@@ -46,10 +46,10 @@ The 3,330 ugnot gap in `freigeld` is value already lost. It goes to the shared a
 | `r/mintmark` | 32, of which 13 are security tests | yes |
 | `r/mintmark_kiosk` | 10 | yes |
 | `r/mintmark_market` | 9 | no |
-| `r/mintmark_keeper` | 7 | no |
+| `r/mintmark_keeper` | 8 | no |
 | `r/mintmark_sponsor` | 10 | no |
 | `examples/accept_vouchers` | 1 | no |
-| **Total** | **85 pass, 0 fail** | |
+| **Total** | **86 pass, 0 fail** | |
 
 ## Local end-to-end run
 

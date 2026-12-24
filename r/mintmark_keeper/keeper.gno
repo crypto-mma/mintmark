@@ -55,6 +55,13 @@ var jobs avl.Tree // job id -> *job
 // seconds, and 0 means the job runs once. minSweep is the least ugnot a run
 // must move. The reward of a job cannot change, so to switch from
 // RewardWhileListFills to RewardOnceListFull, close the job and open another.
+//
+// A repeating job needs minSweep of at least its reward. SweepCommons also
+// moves GNOT that someone sent straight to the vault, so with a lower minSweep
+// a runner could send that little, run the job and keep the reward, at every
+// interval until the oil is gone. With this rule each reward paid puts at least
+// as much into the commons. A job that runs once may go lower: it can lose one
+// reward at most.
 func Open(cur realm, symbol string, firstDue, interval, reward, minSweep int64) uint64 {
 	assertOperator(cur)
 	if !mintmark.HasSeries(symbol) {
@@ -62,6 +69,9 @@ func Open(cur realm, symbol string, firstDue, interval, reward, minSweep int64) 
 	}
 	if minSweep <= 0 {
 		panic("minSweep must be positive")
+	}
+	if interval != 0 && minSweep < reward {
+		panic("a repeating job needs minSweep of at least its reward")
 	}
 	id := registry.Register(cross(cur), "MintMark: sweep commons of "+symbol, firstDue, interval, reward, sweep)
 	jobs.Set(key(id), &job{symbol: symbol, minSweep: minSweep})
