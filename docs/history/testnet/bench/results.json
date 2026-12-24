@@ -1,0 +1,89 @@
+{
+  "measured_at_utc": "2026-12-10T07:20:05Z",
+  "chain_id": "onyx-1",
+  "namespace": "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2",
+  "checkout_comparison": {
+    "baseline_tx_count": 2,
+    "baseline_name": "ERC-20 / GRC-20 Approve + TransferFrom",
+    "mintmark_tx_count": 1,
+    "mintmark_approve_tx_count": 0,
+    "tx_reduction_pct": 50.0,
+    "onyx_live_kiosk_gas": {
+      "n": 3,
+      "mean": 16773046.7,
+      "p50": 16491832,
+      "p95": 17401138,
+      "min": 16426170,
+      "max": 17401138,
+      "failures": 0
+    },
+    "samples": [
+      {
+        "label": "Buy mead #1 (500 brew -> 500,000 ugnot)",
+        "height": 1745624,
+        "tx_hash": "GCW4JvbQX0Wv7/G0AYb59hhQzX0AoECGiA0bpk8vLkI=",
+        "tx_count": 1,
+        "approve_tx_count": 0,
+        "gas_used": 16426170,
+        "ok": true
+      },
+      {
+        "label": "Buy coffee (250 freigeld -> 250,000 ugnot)",
+        "height": 1745625,
+        "tx_hash": "uYFxg5F1yKOQWy+rwakvCyqRPuO86AhfJ5BSo702mso=",
+        "tx_count": 1,
+        "approve_tx_count": 0,
+        "gas_used": 16491832,
+        "ok": true
+      },
+      {
+        "label": "Buy mead #2 (500 brew -> 500,000 ugnot)",
+        "height": 1745704,
+        "tx_hash": "RvRJtJucdCU8gNIvkMgeot1ydT+jd6Kstyu+rH9sM/c=",
+        "tx_count": 1,
+        "approve_tx_count": 0,
+        "gas_used": 17401138,
+        "ok": true
+      }
+    ]
+  },
+  "demurrage_lifecycle_onyx": {
+    "n": 2,
+    "mean": 13477878.5,
+    "p50": 13237234,
+    "p95": 13718523,
+    "min": 13237234,
+    "max": 13718523,
+    "failures": 0,
+    "samples": [
+      {
+        "label": "Late mint 100 flash (78,000 backing + 22,000 refund)",
+        "height": 1745637,
+        "tx_hash": "TfKb021ffLCQLAA2ApdPKu84fCfDvjv+wEP2dle0780=",
+        "gas_used": 13718523,
+        "ok": true
+      },
+      {
+        "label": "Post-expiry redeem 100 flash at 60% floor (60,000 ugnot)",
+        "height": 1745648,
+        "tx_hash": "DKjLMfRQjGGmHJ57ocS66ZKYgQpo45zndqn7gq5fF7U=",
+        "gas_used": 13237234,
+        "ok": true
+      }
+    ]
+  },
+  "gno_test_suite": {
+    "n": 57,
+    "passed": 57,
+    "failed": 0,
+    "zero_dust_property_test_passed": true,
+    "test_gas_summary": {
+      "n": 57,
+      "mean": 56272492.7,
+      "p50": 3289325,
+      "p95": 541910860,
+      "min": 450765,
+      "max": 755538716
+    }
+  }
+}
