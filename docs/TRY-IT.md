@@ -1,82 +1,60 @@
-# Try MintMark in 60 seconds
+# Try MintMark
 
-Four ways to inspect and verify MintMark on Onyx Testnet (`onyx-1`) or locally on `gnodev`.
+## 1. In the browser, no wallet
 
-> `onyx-1` runs **v2** at `g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2` (paths end in `/v2`). v1 stays on chain at `g1lnrej8vxhu9ru63xn43y5qyv88w83ay34t7lx7` as history. On v2, `Mint` takes a third argument, the number of units (`-args "freigeld" -args "" -args "100"`), and charges the current value with change refunded.
+Open https://mintmark-app-seven.vercel.app. Pick a voucher, move the waiting time, and spend it. The page uses the rules and live state of the mainnet realm and sends nothing to the chain.
 
-## 0. Verify live onyx-1 in 10 seconds (no wallet or gno binary)
+## 2. On gnoweb
+
+These pages are rendered by the realms themselves:
+
+- [All vaults](https://gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2)
+- [`freigeld`, the note that loses value](https://gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:s/freigeld)
+- [What 100 `freigeld` would pay later](https://gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:sim/freigeld/100/2500)
+- [`brew`, half paid by a sponsor](https://gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:s/brew)
+- [Kiosk menu and receipts](https://gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2)
+
+## 3. Check the deployment
 
 ```bash
 make verify
-# or directly:
-./scripts/verify_onyx_live.sh
 ```
 
-This checks all three live v2 packages via `vm/qpkgmeta_json`, verifies the 3 deploy TXs and 4 lifecycle proof TXs (including event payouts and refunds), confirms all four vaults report `"solvent": true` and `>= 3` kiosk receipts via `:api/state`, and checks HTTP 200 on gnoweb and Vercel.
+It needs `python3` and a network connection. It checks package status, compares the code on chain with this checkout, re-reads all 17 transactions, checks that every vault covers what it owes, and opens the public pages.
 
-## 1. Browse live on gnoweb (zero setup)
+## 4. Buy a cup of water on mainnet
 
-Open the deployed realms directly in your browser (rendered natively on chain, zero backend):
-
-- **Vaults & Banknote Gallery**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2`
-- **Demurrage Series (`freigeld`)**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:s/freigeld`
-- **Co-Funded Series (`brew`)**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:s/brew`
-- **Future Block Simulator (no gas)**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2:sim/freigeld/100/2500`
-- **Tavern Kiosk (one-transaction checkout)**: `https://onyx.testnets.gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2`
-
-## 2. Companion explorer and demurrage scrubber (`web/`)
-
-Open https://mintmark-app-seven.vercel.app (no login or wallet required to inspect vaults, scrub future blocks, or view kiosk receipts), or serve `web/` locally:
+This spends real GNOT: 5,000 ugnot for the vouchers, plus gas and a storage deposit. Our own purchase locked 0.2945 GNOT as a deposit, so keep about 2 GNOT in the wallet. The code is not audited.
 
 ```bash
-python3 -m http.server 8080 --directory web
-```
+export MINTMARK="gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2"
+export KIOSK="gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2"
+export REMOTE="https://rpc.gno.land:443"
 
-- Queries `https://rpc.onyx.testnets.gno.land:443` directly via ABCI `vm/qrender` (`:api/state`).
-- Drag the **Simulated Block Height** slider to see exact `BigInt` holder payout vs. already-decayed Commons share update live.
-- Click **Connect Adena** to mint (`Mint` / `CoFundMint`, paid in `ugnot`) or pay at the kiosk (`Buy`, paid in note denoms). Real Chrome Adena signing is verified live on `onyx-1` for `Mint` (`freigeld`, `grant`) and `CoFundMint` (`brew`); Adena kiosk `Buy` with custom realm denoms is not yet confirmed on chain, and every action also has a verified, copyable `gnokey` command.
-
-## 3. End-to-end 1-Tx native coin flow via `gnokey`
-
-Fund a testnet key from `https://faucet.gno.land` (`onyx-1`), then run:
-
-```bash
-export DEPLOY_ADDR="g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2"
-export MINTMARK="gno.land/r/${DEPLOY_ADDR}/mintmark/v2"
-export KIOSK="gno.land/r/${DEPLOY_ADDR}/mintmark_kiosk/v2"
-export REMOTE="https://rpc.onyx.testnets.gno.land:443"
-
-# 1) Co-fund mint 500 brew notes (pay 250,000 ugnot; sponsor pool matches 250,000 ugnot)
+# Pay 5,000 ugnot; the sponsor adds 5,000; you receive 10 brew
 gnokey maketx call -pkgpath "$MINTMARK" -func CoFundMint \
-  -args "brew" -args "" -send 250000ugnot \
-  -gas-fee 100000ugnot -gas-wanted 25000000 \
-  -broadcast -chainid onyx-1 -remote "$REMOTE" <your-key>
+  -args "brew" -args "" -send 5000ugnot \
+  -gas-fee 50000ugnot -gas-wanted 25000000 -max-deposit 1500000ugnot \
+  -broadcast -chainid gnoland-1 -remote "$REMOTE" <your-key>
 
-# 2) Confirm native consensus coin in your bank balance
-gnokey query -remote "$REMOTE" "bank/balances/<your-g1-addr>"
+# Your vouchers are ordinary coins in your balance
+gnokey query -remote "$REMOTE" bank/balances/<your-address>
 
-# 3) Verify anti-arbitrage guard: direct EOA Redeem on brew is rejected
-gnokey maketx call -pkgpath "$MINTMARK" -func Redeem \
-  -args "brew" -send "100/${MINTMARK}:brew" \
-  -gas-fee 100000ugnot -gas-wanted 25000000 \
-  -broadcast -chainid onyx-1 -remote "$REMOTE" <your-key>
-# -> aborts: "series is merchant-only; redeem via allowlisted kiosk"
-
-# 4) Spend 500 brew at Tavern Kiosk in ONE transaction (zero approve())
-#    The issuer-bound shop payout receives 500,000 ugnot in the same tx.
+# Spend them; the shop receives 10,000 ugnot
 gnokey maketx call -pkgpath "$KIOSK" -func Buy \
-  -args "mead" -send "500/${MINTMARK}:brew" \
-  -gas-fee 100000ugnot -gas-wanted 25000000 \
-  -broadcast -chainid onyx-1 -remote "$REMOTE" <your-key>
+  -args "water" -send "10/$MINTMARK:brew" \
+  -gas-fee 50000ugnot -gas-wanted 25000000 -max-deposit 1500000ugnot \
+  -broadcast -chainid gnoland-1 -remote "$REMOTE" <your-key>
 ```
 
-## 4. Run v2 locally
+Redeeming `brew` directly from a wallet is refused, because half of it is sponsor money.
+
+The web page can send the same transactions through Adena. It asks Adena to switch to `gnoland-1` and stops if the wallet stays on another chain. We have not yet completed a mainnet `Buy` with Adena.
+
+## 5. Run every flow locally
 
 ```bash
-export GNOROOT=<path to a gno v1.8.1 checkout>
-make test                                        # gno lint + 57 tests
-make bench                                       # live onyx-1 gas + 57 tests -> bench/results.json
-KEEP_NODE=1 ./scripts/verify_local_gnodev.sh     # deploys v2, seeds, checks, leaves gnodev up
-python3 -m http.server 8080 --directory web
-# open http://localhost:8080/?network=local  (the page finds mintmark/v2 automatically)
+make e2e
 ```
+
+This starts a temporary `gnodev` chain and runs all three kinds of notes, the refusals, and the open market. It needs `gno`, `gnodev` and `gnokey` v1.8.1 and spends nothing.
