@@ -3,4 +3,6 @@ members = [
     "./p/banknote",
     "./r/mintmark",
     "./r/mintmark_kiosk",
+    "./r/mintmark_market",
+    "./examples/accept_vouchers",
 ]

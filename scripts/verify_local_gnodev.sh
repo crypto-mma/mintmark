@@ -4,7 +4,8 @@ set -euo pipefail
 # End-to-end local verification on ephemeral gnodev (v1.8.1).
 # Verifies all 3 modes, one-transaction kiosk checkout to the issuer-bound
 # payout, merchant-only rejection, demurrage late-mint refund, the floor staying
-# redeemable after expiry, gnoweb rendering, and :api/state JSON validity.
+# redeemable after expiry, an open shop on the market realm, gnoweb rendering,
+# and :api/state JSON validity.
 # Needs GNOROOT pointing at a gnolang/gno v1.8.1 checkout if gnodev cannot find it.
 
 export PATH="$(go env GOPATH)/bin:/opt/homebrew/bin:$PATH"
@@ -14,7 +15,7 @@ rm -rf "$TMP_DIR"
 mkdir -p "$TMP_DIR/keys"
 
 # Copy workspace into tmp and rewrite address to gnodev default dev account so
-# gnodev auto-loads all 3 packages as live local realms.
+# gnodev auto-loads all 4 packages as live local realms.
 DEV_ADDR="g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"
 PATRON_ADDR="g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd"
 cp -R "$ROOT_DIR/gnowork.toml" "$ROOT_DIR/p" "$ROOT_DIR/r" "$TMP_DIR/"
@@ -38,6 +39,7 @@ done
 
 MINTMARK_PKG="gno.land/r/${DEV_ADDR}/mintmark/v2"
 KIOSK_PKG="gno.land/r/${DEV_ADDR}/mintmark_kiosk/v2"
+MARKET_PKG="gno.land/r/${DEV_ADDR}/mintmark_market/v1"
 MERCHANT_ADDR="g1p2d69xe8zwds5vjz9c696la9mawp6gfnp9u0ax"
 
 call_dev() {
@@ -94,6 +96,23 @@ echo "merchant payout address received $((M1 - M0)) ugnot"
 echo "=== 1-Tx approval-free Kiosk Buy with 250 freigeld ==="
 call_dev "$KIOSK_PKG" Buy "250/${MINTMARK_PKG}:freigeld" "coffee" | grep -E '(int64|TX HASH|GAS USED)'
 
+echo "=== Open market: a shop sells only after the series issuer binds its payout ==="
+call_dev "$MARKET_PKG" OpenShop "" "bakery" "Corner Bakery" "$MERCHANT_ADDR" >/dev/null
+call_dev "$MARKET_PKG" AddItem "" "bakery" "loaf" "Sourdough" "Baked today" "brew" "100" >/dev/null
+if call_dev "$MARKET_PKG" Buy "100/${MINTMARK_PKG}:brew" "bakery" "loaf" >/dev/null 2>&1; then
+  echo "ERROR: an unapproved shop must not be able to redeem notes" >&2; exit 1
+fi
+echo "PASS: unapproved shop cannot redeem notes"
+SHOP_ADDR="$(gnokey query -remote http://127.0.0.1:26657 -data "${MARKET_PKG}.ShopAddress(\"bakery\")" vm/qeval | sed -n 's/.*"\(g1[a-z0-9]*\)".*/\1/p' | head -n 1)"
+call_dev "$MINTMARK_PKG" AddMerchant "" "brew" "$SHOP_ADDR" "$MERCHANT_ADDR" >/dev/null
+M0="$(bal "$MERCHANT_ADDR" ugnot)"
+call_dev "$MARKET_PKG" Buy "100/${MINTMARK_PKG}:brew" "bakery" "loaf" | grep -E '(int64|TX HASH|GAS USED)'
+M1="$(bal "$MERCHANT_ADDR" ugnot)"
+echo "bakery payout address received $((M1 - M0)) ugnot"
+[ "$((M1 - M0))" = "100000" ]
+gnokey query -remote http://127.0.0.1:26657 -data "${MARKET_PKG}.HasUsed(\"${DEV_ADDR}\")" vm/qeval | grep '^data'
+[ -z "$(bal "$SHOP_ADDR" ugnot)" ]
+
 echo "=== Demurrage lifecycle on a 6-block series (flash) ==="
 call_dev "$MINTMARK_PKG" CreateSeries "" "flash" "Flash" "2" "1000" "6" "6000" "0" "10000" "false" "$PATRON_ADDR" >/dev/null
 call_dev "$MINTMARK_PKG" Mint "100000ugnot" "flash" "" "100" >/dev/null
@@ -133,5 +152,10 @@ done
 code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8888/r/${DEV_ADDR}/mintmark_kiosk/v2")"
 echo "GET /r/${DEV_ADDR}/mintmark_kiosk/v2 -> HTTP ${code}"
 [ "$code" = "200" ]
+for path in "" ":shop/bakery" ":user/${DEV_ADDR}"; do
+  code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8888/r/${DEV_ADDR}/mintmark_market/v1${path}")"
+  echo "GET /r/${DEV_ADDR}/mintmark_market/v1${path} -> HTTP ${code}"
+  [ "$code" = "200" ]
+done
 
 echo "ALL LOCAL GNODEV E2E CHECKS PASSED!"

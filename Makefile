@@ -1,15 +1,18 @@
 .PHONY: verify test bench e2e
 
-# 10-second read-only verification of live onyx-1 v2 packages, TXs, solvency, and URLs (no wallet or gno binary needed).
+PKGS = ./p/banknote ./r/mintmark ./r/mintmark_kiosk ./r/mintmark_market ./examples/accept_vouchers
+
+# Read-only check of the live gnoland-1 deployment: package status, source match,
+# TXs, solvency, and URLs (python3 only, no wallet or gno binary needed).
 verify:
-	./scripts/verify_onyx_live.sh
+	./scripts/verify_mainnet_live.sh
 
-# Lint and run all 57 Gno unit, invariant, and security tests (requires gno v1.8.1).
+# Lint and run all 68 Gno unit, invariant, and security tests (requires gno v1.8.1).
 test:
-	gno lint ./p/banknote ./r/mintmark ./r/mintmark_kiosk
-	gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk
+	gno lint $(PKGS)
+	gno test -v $(PKGS)
 
-# Reproduce bench/results.json from live onyx-1 TXs and gno test -v.
+# Reproduce bench/results.json from live gnoland-1 TXs and gno test -v.
 bench:
 	./bench/bench.sh
 
