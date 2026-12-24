@@ -4,8 +4,9 @@ set -euo pipefail
 # End-to-end local verification on ephemeral gnodev (v1.8.1).
 # Verifies all 3 modes, one-transaction kiosk checkout to the issuer-bound
 # payout, merchant-only rejection, demurrage late-mint refund, the floor staying
-# redeemable after expiry, an open shop on the market realm, gnoweb rendering,
-# and :api/state JSON validity.
+# redeemable after expiry, an open shop on the market realm, the Lamplighter
+# keeper and sponsor realms (with real rollback), gnoweb rendering, and
+# :api/state JSON validity.
 # Needs GNOROOT pointing at a gnolang/gno v1.8.1 checkout if gnodev cannot find it.
 
 export PATH="$(go env GOPATH)/bin:/opt/homebrew/bin:$PATH"
@@ -15,7 +16,8 @@ rm -rf "$TMP_DIR"
 mkdir -p "$TMP_DIR/keys"
 
 # Copy workspace into tmp and rewrite address to gnodev default dev account so
-# gnodev auto-loads all 4 packages as live local realms.
+# gnodev auto-loads all our packages as live local realms. The Lamplighter
+# registry they import is fetched from mainnet at its real path.
 DEV_ADDR="g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"
 PATRON_ADDR="g1az8ym7el5wtchyxd8fun38mywtuj3pvek5kldd"
 cp -R "$ROOT_DIR/gnowork.toml" "$ROOT_DIR/p" "$ROOT_DIR/r" "$TMP_DIR/"
@@ -40,6 +42,9 @@ done
 MINTMARK_PKG="gno.land/r/${DEV_ADDR}/mintmark/v2"
 KIOSK_PKG="gno.land/r/${DEV_ADDR}/mintmark_kiosk/v2"
 MARKET_PKG="gno.land/r/${DEV_ADDR}/mintmark_market/v1"
+KEEPER_PKG="gno.land/r/${DEV_ADDR}/mintmark_keeper/v1"
+SPONSOR_PKG="gno.land/r/${DEV_ADDR}/mintmark_sponsor/v1"
+REGISTRY_PKG="gno.land/r/g1zjumaghw5cgzhyj46eygvd452p6the6n56dppx/lamplighter/registry/v2"
 MERCHANT_ADDR="g1p2d69xe8zwds5vjz9c696la9mawp6gfnp9u0ax"
 
 call_dev() {
@@ -84,7 +89,7 @@ else
   echo "PASS: direct EOA redeem blocked by merchant-only rule."
 fi
 
-bal() { gnokey query -remote http://127.0.0.1:26657 "bank/balances/$1" | sed -n 's/^data: "\(.*\)"/\1/p' | tr ',' '\n' | sed -n "s/^\([0-9]*\)$2\$/\1/p"; }
+bal() { gnokey query -remote http://127.0.0.1:26657 "bank/balances/$1" | sed -n 's/^data: "\(.*\)"/\1/p' | tr ',' '\n' | sed -n "s|^\([0-9]*\)$2\$|\1|p"; }
 
 echo "=== 1-Tx approval-free Kiosk Buy with 500 brew (paid to the issuer-bound payout) ==="
 M0="$(bal "$MERCHANT_ADDR" ugnot)"; M0="${M0:-0}"
@@ -112,6 +117,57 @@ echo "bakery payout address received $((M1 - M0)) ugnot"
 [ "$((M1 - M0))" = "100000" ]
 gnokey query -remote http://127.0.0.1:26657 -data "${MARKET_PKG}.HasUsed(\"${DEV_ADDR}\")" vm/qeval | grep '^data'
 [ -z "$(bal "$SHOP_ADDR" ugnot)" ]
+
+qeval() { gnokey query -remote http://127.0.0.1:26657 -data "$1" vm/qeval | sed -n 's/^data: (\(.*\) [^ ]*)$/\1/p' | tr -d '"'; }
+job() { qeval "${REGISTRY_PKG}.$1($2)"; }
+opened() { sed -n 's/^(\([0-9]*\) uint64)$/\1/p'; }
+
+echo "=== Lamplighter keeper: a registry run sweeps freigeld to its commons ==="
+JOB="$(call_dev "$KEEPER_PKG" Open "" "freigeld" "0" "3600" "200000" "10" | opened)"
+call_dev "$REGISTRY_PKG" Fund "200000ugnot" "$JOB" >/dev/null
+C0="$(bal "$PATRON_ADDR" ugnot)"; C0="${C0:-0}"
+call_dev "$REGISTRY_PKG" Exec "" "$JOB" | grep -E '(TX HASH|GAS USED|STORAGE)'
+C1="$(bal "$PATRON_ADDR" ugnot)"
+echo "job ${JOB} moved $((C1 - C0)) ugnot to the commons; oil left $(job Balance "$JOB")"
+[ "$((C1 - C0))" -ge 10 ] && [ "$(job Balance "$JOB")" = "0" ] && [ "$(job IsDue "$JOB")" = "false" ]
+
+echo "=== Lamplighter keeper: too little to sweep reverts the whole run ==="
+IDLE="$(call_dev "$KEEPER_PKG" Open "" "freigeld" "0" "0" "200000" "1000000000" | opened)"
+call_dev "$REGISTRY_PKG" Fund "200000ugnot" "$IDLE" >/dev/null
+DUE0="$(job NextDue "$IDLE")"
+if OUT="$(call_dev "$REGISTRY_PKG" Exec "" "$IDLE" 2>&1)"; then
+  echo "ERROR: a run below minSweep must fail" >&2; exit 1
+fi
+printf '%s' "$OUT" | grep -q "too little to sweep yet"
+[ "$(bal "$PATRON_ADDR" ugnot)" = "$C1" ]
+[ "$(job Balance "$IDLE")" = "200000" ] && [ "$(job NextDue "$IDLE")" = "$DUE0" ] && [ "$(job IsDue "$IDLE")" = "true" ]
+echo "PASS: commons unchanged, 200000 ugnot of oil kept, job ${IDLE} still due"
+call_dev "$KEEPER_PKG" Close "" "$IDLE" >/dev/null
+[ "$(job Exists "$IDLE")" = "false" ]
+
+echo "=== Lamplighter sponsor: brew vouchers become oil for an accepted job ==="
+if OUT="$(call_dev "$SPONSOR_PKG" Sponsor "200/${MINTMARK_PKG}:brew" "brew" "$JOB" 2>&1)"; then
+  echo "ERROR: a job the issuer has not accepted must be refused" >&2; exit 1
+fi
+printf '%s' "$OUT" | grep -q "the issuer of brew has not accepted job ${JOB}"
+JOB_ADDR="$(qeval "${SPONSOR_PKG}.JobAddress(${JOB})")"
+REGISTRY_ADDR="$(qeval "${SPONSOR_PKG}.RegistryAddress()")"
+call_dev "$MINTMARK_PKG" AddMerchant "" "brew" "$JOB_ADDR" "$REGISTRY_ADDR" >/dev/null
+call_dev "$SPONSOR_PKG" Sponsor "200/${MINTMARK_PKG}:brew" "brew" "$JOB" | grep -E '(int64|TX HASH|GAS USED|STORAGE)'
+[ "$(job Balance "$JOB")" = "200000" ] && [ "$(qeval "${REGISTRY_PKG}.Unaccounted()")" = "0" ]
+[ -z "$(bal "$JOB_ADDR" ugnot)" ]
+echo "PASS: unaccepted job refused, then 200 brew credited 200000 ugnot to job ${JOB}"
+
+echo "=== Lamplighter sponsor: a credit the registry refuses gives the vouchers back ==="
+ONCE="$(call_dev "$KEEPER_PKG" Open "" "freigeld" "0" "0" "50000" "10" | opened)"
+call_dev "$MINTMARK_PKG" AddMerchant "" "brew" "$(qeval "${SPONSOR_PKG}.JobAddress(${ONCE})")" "$REGISTRY_ADDR" >/dev/null
+B0="$(bal "$DEV_ADDR" "/${MINTMARK_PKG}:brew")"
+if OUT="$(call_dev "$SPONSOR_PKG" Sponsor "60/${MINTMARK_PKG}:brew" "brew" "$ONCE" 2>&1)"; then
+  echo "ERROR: a job that runs once must not take more than one reward" >&2; exit 1
+fi
+printf '%s' "$OUT" | grep -q "a job that runs once holds one reward"
+[ -n "$B0" ] && [ "$(bal "$DEV_ADDR" "/${MINTMARK_PKG}:brew")" = "$B0" ] && [ "$(job Balance "$ONCE")" = "0" ]
+echo "PASS: ${B0} brew before and after"
 
 echo "=== Demurrage lifecycle on a 6-block series (flash) ==="
 call_dev "$MINTMARK_PKG" CreateSeries "" "flash" "Flash" "2" "1000" "6" "6000" "0" "10000" "false" "$PATRON_ADDR" >/dev/null
@@ -155,6 +211,11 @@ echo "GET /r/${DEV_ADDR}/mintmark_kiosk/v2 -> HTTP ${code}"
 for path in "" ":shop/bakery" ":user/${DEV_ADDR}"; do
   code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8888/r/${DEV_ADDR}/mintmark_market/v1${path}")"
   echo "GET /r/${DEV_ADDR}/mintmark_market/v1${path} -> HTTP ${code}"
+  [ "$code" = "200" ]
+done
+for path in mintmark_keeper/v1 mintmark_sponsor/v1 "mintmark_sponsor/v1:job/${JOB}"; do
+  code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8888/r/${DEV_ADDR}/${path}")"
+  echo "GET /r/${DEV_ADDR}/${path} -> HTTP ${code}"
   [ "$code" = "200" ]
 done
 

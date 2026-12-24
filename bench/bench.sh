@@ -13,7 +13,7 @@ OUT_FILE="${OUT_FILE:-$ROOT_DIR/bench/results.json}"
 
 TEST_LOG="$(mktemp)"
 trap 'rm -f "$TEST_LOG"' EXIT
-gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk ./r/mintmark_market ./examples/accept_vouchers >"$TEST_LOG" 2>&1
+gno test -v ./p/banknote ./r/mintmark ./r/mintmark_kiosk ./r/mintmark_market ./r/mintmark_keeper ./r/mintmark_sponsor ./examples/accept_vouchers >"$TEST_LOG" 2>&1
 tail -n 10 "$TEST_LOG"
 
 python3 - "$REMOTE" "$OUT_FILE" "$TEST_LOG" <<'PY'

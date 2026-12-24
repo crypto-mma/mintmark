@@ -1,13 +1,13 @@
 .PHONY: verify test bench e2e
 
-PKGS = ./p/banknote ./r/mintmark ./r/mintmark_kiosk ./r/mintmark_market ./examples/accept_vouchers
+PKGS = ./p/banknote ./r/mintmark ./r/mintmark_kiosk ./r/mintmark_market ./r/mintmark_keeper ./r/mintmark_sponsor ./examples/accept_vouchers
 
 # Read-only check of the live gnoland-1 deployment: package status, source match,
 # TXs, solvency, and URLs (python3 only, no wallet or gno binary needed).
 verify:
 	./scripts/verify_mainnet_live.sh
 
-# Lint and run all 68 Gno unit, invariant, and security tests (requires gno v1.8.1).
+# Lint and run all 85 Gno unit, invariant, and security tests (requires gno v1.8.1).
 test:
 	gno lint $(PKGS)
 	gno test -v $(PKGS)

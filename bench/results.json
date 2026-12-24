@@ -1,5 +1,5 @@
 {
-  "measured_at_utc": "2026-12-24T04:47:06Z",
+  "measured_at_utc": "2026-12-24T16:02:33Z",
   "chain_id": "gnoland-1",
   "namespace": "g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2",
   "checkout_comparison": {
@@ -60,15 +60,15 @@
     ]
   },
   "gno_test_suite": {
-    "n": 68,
-    "passed": 68,
+    "n": 85,
+    "passed": 85,
     "failed": 0,
     "zero_dust_property_test_passed": true,
     "test_gas_summary": {
-      "n": 68,
-      "mean": 48385510.7,
-      "p50": 3470118,
-      "p95": 365280723,
+      "n": 85,
+      "mean": 40112005.6,
+      "p50": 4292417,
+      "p95": 259746566,
       "min": 376997,
       "max": 754098086
     }

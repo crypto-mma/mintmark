@@ -46,8 +46,10 @@ The 3,330 ugnot gap in `freigeld` is value already lost. It goes to the shared a
 | `r/mintmark` | 32, of which 13 are security tests | yes |
 | `r/mintmark_kiosk` | 10 | yes |
 | `r/mintmark_market` | 9 | no |
+| `r/mintmark_keeper` | 7 | no |
+| `r/mintmark_sponsor` | 10 | no |
 | `examples/accept_vouchers` | 1 | no |
-| **Total** | **68 pass, 0 fail** | |
+| **Total** | **85 pass, 0 fail** | |
 
 ## Local end-to-end run
 
@@ -57,6 +59,8 @@ The 3,330 ugnot gap in `freigeld` is value already lost. It goes to the shared a
 - a wallet cannot redeem a shop-only series;
 - a late mint of a demurrage note refunds the change;
 - after expiry the 60% floor still pays, and the issuer cannot reclaim it;
-- a market shop is refused before the issuer accepts it, and paid in full afterwards.
+- a market shop is refused before the issuer accepts it, and paid in full afterwards;
+- a Lamplighter run sweeps a series to its commons, and a run with too little to sweep reverts and keeps its oil;
+- vouchers become oil only for a job the issuer accepted, and a refused credit gives them back.
 
 Testnet measurements from the hackathon are in [history/testnet/MEASUREMENTS.md](history/testnet/MEASUREMENTS.md).

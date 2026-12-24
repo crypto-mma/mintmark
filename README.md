@@ -14,7 +14,7 @@ Prepaid community vouchers on Gno.land: fully backed by GNOT, spent in one trans
 
 | Criterion | What to look at | Check it |
 | --- | --- | --- |
-| **Technical quality (40%)** | Vouchers are coins the chain itself tracks. Each series keeps its GNOT in its own on-chain account. A purchase burns the vouchers and pays the shop in the same transaction. 68 tests pass. | [Mainnet purchase](https://gnoscan.io/transactions/details?txhash=szf4hm2SrEZaIn2urz27Vg6ln0NoUl1ggO1M7ssOvP4%3D&chainId=gnoland-1), [guards with code lines](#guards), `make test` |
+| **Technical quality (40%)** | Vouchers are coins the chain itself tracks. Each series keeps its GNOT in its own on-chain account. A purchase burns the vouchers and pays the shop in the same transaction. 85 tests pass. | [Mainnet purchase](https://gnoscan.io/transactions/details?txhash=szf4hm2SrEZaIn2urz27Vg6ln0NoUl1ggO1M7ssOvP4%3D&chainId=gnoland-1), [guards with code lines](#guards), `make test` |
 | **User appeal (20%)** | Pick a voucher, wait a few days, spend it, and see who gets paid. No wallet or sign-up. It reads the live mainnet vaults. | [Open the trial](https://mintmark-app-seven.vercel.app/#try) |
 | **Creativity (20%)** | Three kinds of voucher: one expires, one slowly loses value to a shared pool, one is half paid by a sponsor. The issuer, not the shop's software, decides where the money goes. | [Three kinds of notes](#three-kinds-of-notes) |
 | **Docs & demo (20%)** | A tested example another realm can copy, and one command that compares the code on chain with this repo. | [INTEGRATE.md](docs/INTEGRATE.md), `make verify` |
@@ -29,7 +29,7 @@ Prepaid community vouchers on Gno.land: fully backed by GNOT, spent in one trans
 | [`r/g1exf7.../mintmark/v2`](https://gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2) | [`r/mintmark`](r/mintmark) | [2450909](https://gnoscan.io/transactions/details?txhash=E7pThGUJjmu%2F3pFl3k7tTZXc8YeJNaubaXp03AI4OWE%3D&chainId=gnoland-1) |
 | [`r/g1exf7.../mintmark_kiosk/v2`](https://gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2) | [`r/mintmark_kiosk`](r/mintmark_kiosk) | [2450911](https://gnoscan.io/transactions/details?txhash=wp0%2Ff8aa9qnXAxS0Exs%2B%2FC%2FjS3OBxg4Ub7u0cr9fvGE%3D&chainId=gnoland-1) |
 
-`r/mintmark_market` and `examples/accept_vouchers` are in this repo with tests but are **not deployed**.
+`r/mintmark_market`, `r/mintmark_keeper`, `r/mintmark_sponsor` and `examples/accept_vouchers` are in this repo with tests but are **not deployed**.
 
 ## Accept vouchers in your realm
 
@@ -102,7 +102,7 @@ web/                         static page: no-wallet trial, live vaults, public u
 
 ```bash
 make verify   # compare mainnet with this checkout, about 10 seconds; needs python3, no wallet
-make test     # lint and run all 68 tests; needs gno v1.8.1
+make test     # lint and run all 85 tests; needs gno v1.8.1
 make e2e      # every flow on a local gnodev chain; needs gno, gnodev and gnokey
 make bench    # rebuild bench/results.json from mainnet transactions and the test run
 
@@ -128,6 +128,8 @@ To make a real mainnet purchase with `gnokey` or Adena, follow [docs/TRY-IT.md](
 ## What's next
 
 [`r/mintmark_market`](r/mintmark_market) lets anyone open a shop that takes MintMark vouchers, using the `mintmark/v2` already on mainnet, and lets other realms look up whether an address has used it. It passes 9 tests and the local end-to-end run. It is not on mainnet yet. Design: [docs/MARKET-DESIGN.md](docs/MARKET-DESIGN.md).
+
+[`r/mintmark_keeper`](r/mintmark_keeper) and [`r/mintmark_sponsor`](r/mintmark_sponsor) connect MintMark to [Lamplighter](https://github.com/sontrh/lamplighter), an on-chain job scheduler: one sweeps a demurrage series to its commons, the other pays for jobs with vouchers. They pass 17 tests and the local end-to-end run, and are not on mainnet yet. Details: [docs/LAMPLIGHTER-INTEGRATION.md](docs/LAMPLIGHTER-INTEGRATION.md).
 
 ## What changed in v2
 
