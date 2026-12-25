@@ -6,5 +6,6 @@ members = [
     "./r/mintmark_market",
     "./r/mintmark_keeper",
     "./r/mintmark_sponsor",
+    "./r/wrapped_claim",
     "./examples/accept_vouchers",
 ]

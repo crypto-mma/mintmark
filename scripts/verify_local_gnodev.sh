@@ -50,6 +50,8 @@ KIOSK_PKG="gno.land/r/${DEV_ADDR}/mintmark_kiosk/v2"
 MARKET_PKG="gno.land/r/${DEV_ADDR}/mintmark_market/v1"
 KEEPER_PKG="gno.land/r/${DEV_ADDR}/mintmark_keeper/v1"
 SPONSOR_PKG="gno.land/r/${DEV_ADDR}/mintmark_sponsor/v1"
+WRAPPED_CLAIM_PKG="gno.land/r/${DEV_ADDR}/wrapped_claim/v1"
+WRAPPED_PKG="gno.land/r/g1qe24fyqlcuswu2lsc7sanzyfd2dfkja7eg5t4k/wrapped/v1"
 REGISTRY_PKG="gno.land/r/g1zjumaghw5cgzhyj46eygvd452p6the6n56dppx/lamplighter/registry/v2"
 MERCHANT_ADDR="g1p2d69xe8zwds5vjz9c696la9mawp6gfnp9u0ax"
 
@@ -191,6 +193,95 @@ printf '%s' "$OUT" | grep -q "a job that runs once holds one reward"
 [ -n "$B0" ] && [ "$(bal "$DEV_ADDR" "/${MINTMARK_PKG}:brew")" = "$B0" ] && [ "$(job Balance "$ONCE")" = "0" ]
 echo "PASS: ${B0} brew before and after"
 
+echo "=== Realm Wrapped voucher claim: s1 gate, 1-per-address, Unsign block, total cap ==="
+call_as() {
+  local key="$1"
+  local pkg="$2"
+  local fn="$3"
+  local send="$4"
+  shift 4
+  local cmd=(gnokey maketx call -home "$TMP_DIR/keys" -insecure-password-stdin -pkgpath "$pkg" -func "$fn" -gas-wanted 25000000 -gas-fee 1000000ugnot -broadcast -chainid dev -remote http://127.0.0.1:26657)
+  if [ -n "$send" ]; then
+    cmd+=(-send "$send")
+  fi
+  for a in "$@"; do
+    cmd+=(-args "$a")
+  done
+  printf '\n' | "${cmd[@]}" "$key"
+}
+
+printf '\n\n' | gnokey add signer2 -home "$TMP_DIR/keys" -insecure-password-stdin -nobackup >/dev/null
+printf '\n\n' | gnokey add signer3 -home "$TMP_DIR/keys" -insecure-password-stdin -nobackup >/dev/null
+SIGNER2_ADDR="$(gnokey list -home "$TMP_DIR/keys" | awk '$2 == "signer2" { for (i=1; i<=NF; i++) if ($i == "addr:") print $(i+1) }')"
+SIGNER3_ADDR="$(gnokey list -home "$TMP_DIR/keys" | awk '$2 == "signer3" { for (i=1; i<=NF; i++) if ($i == "addr:") print $(i+1) }')"
+for dst in "$SIGNER2_ADDR" "$SIGNER3_ADDR"; do
+  printf '\n' | gnokey maketx send -home "$TMP_DIR/keys" -insecure-password-stdin -to "$dst" -send 20000000ugnot -gas-wanted 5000000 -gas-fee 1000000ugnot -broadcast -chainid dev -remote http://127.0.0.1:26657 dev >/dev/null
+done
+
+# Build a 4-leaf Tendermint simple Merkle tree for Season 1 covering dev, signer2, signer3.
+eval "$(python3 - "$DEV_ADDR" "$SIGNER2_ADDR" "$SIGNER3_ADDR" <<'PY'
+import hashlib, sys
+a0, a1, a2 = sys.argv[1:4]
+a3 = "g1v3shve2lta047h6lta047h6lta047h6lel7d9l"
+leaves = [
+    f"s1|{a0}|defi-pilot|century|120,15,5,10",
+    f"s1|{a1}|builder|pioneer|45,9,12,20",
+    f"s1|{a2}|realm-hopper|streak|80,11,7,15",
+    f"s1|{a3}|first-steps||3,1,30,50",
+]
+lh = [hashlib.sha256(b"\x00" + s.encode()).digest() for s in leaves]
+ih = lambda l, r: hashlib.sha256(b"\x01" + l + r).digest()
+left, right = ih(lh[0], lh[1]), ih(lh[2], lh[3])
+root = ih(left, right)
+print(f"W_ROOT={root.hex()}")
+print(f"W_PROOF0={(lh[1] + right).hex()}")
+print(f"W_PROOF1={(lh[0] + right).hex()}")
+print(f"W_PROOF2={(lh[3] + left).hex()}")
+PY
+)"
+
+call_dev "$WRAPPED_PKG" SetRoot "" "s1" "$W_ROOT" "2026-12-20" "2274554" "defi-pilot=500,builder=300,realm-hopper=400,first-steps=800" "false" >/dev/null
+call_dev "$WRAPPED_CLAIM_PKG" Configure "" "brew" "10" "2" "true" >/dev/null
+call_dev "$WRAPPED_CLAIM_PKG" Fund "20000ugnot" >/dev/null
+
+# Unsigned wallet and demo-only signer must be rejected.
+if OUT="$(call_dev "$WRAPPED_CLAIM_PKG" Claim "" 2>&1)"; then
+  echo "ERROR: unsigned wallet must not claim" >&2; exit 1
+fi
+printf '%s' "$OUT" | grep -q "address has not signed Realm Wrapped s1"
+call_dev "$WRAPPED_PKG" SignDemo "" "demo only" >/dev/null
+if OUT="$(call_dev "$WRAPPED_CLAIM_PKG" Claim "" 2>&1)"; then
+  echo "ERROR: demo-only signer must not claim" >&2; exit 1
+fi
+printf '%s' "$OUT" | grep -q "address has not signed Realm Wrapped s1"
+echo "PASS: unsigned and demo-only signers rejected"
+
+# Sign s1 -> claim 10 brew -> Unsign -> re-Sign -> second claim still blocked.
+call_dev "$WRAPPED_PKG" Sign "" "s1" "defi-pilot" "century" "120,15,5,10" "0" "4" "$W_PROOF0" "gm" >/dev/null
+B0="$(bal "$DEV_ADDR" "/${MINTMARK_PKG}:brew")"; B0="${B0:-0}"
+call_dev "$WRAPPED_CLAIM_PKG" Claim "" | grep -E '(int64|TX HASH|GAS USED|STORAGE)'
+B1="$(bal "$DEV_ADDR" "/${MINTMARK_PKG}:brew")"
+[ "$((B1 - B0))" = "10" ] && [ "$(qeval "${WRAPPED_CLAIM_PKG}.ClaimedCount()")" = "1" ]
+call_dev "$WRAPPED_PKG" Unsign "" "s1" >/dev/null
+call_dev "$WRAPPED_PKG" Sign "" "s1" "defi-pilot" "century" "120,15,5,10" "0" "4" "$W_PROOF0" "back" >/dev/null
+if OUT="$(call_dev "$WRAPPED_CLAIM_PKG" Claim "" 2>&1)"; then
+  echo "ERROR: reclaim after Unsign+Sign must be blocked" >&2; exit 1
+fi
+printf '%s' "$OUT" | grep -q "address has already claimed"
+echo "PASS: s1 signer claimed 10 brew once; Unsign+re-Sign reclaim blocked"
+
+# Second signer hits cap=2; third eligible signer is blocked by total cap.
+call_as signer2 "$WRAPPED_PKG" Sign "" "s1" "builder" "pioneer" "45,9,12,20" "1" "4" "$W_PROOF1" "s2" >/dev/null
+call_as signer2 "$WRAPPED_CLAIM_PKG" Claim "" >/dev/null
+[ "$(bal "$SIGNER2_ADDR" "/${MINTMARK_PKG}:brew")" = "10" ] && [ "$(qeval "${WRAPPED_CLAIM_PKG}.ClaimedCount()")" = "2" ]
+call_as signer3 "$WRAPPED_PKG" Sign "" "s1" "realm-hopper" "streak" "80,11,7,15" "2" "4" "$W_PROOF2" "s3" >/dev/null
+if OUT="$(call_as signer3 "$WRAPPED_CLAIM_PKG" Claim "" 2>&1)"; then
+  echo "ERROR: claim above maxClaims cap must be rejected" >&2; exit 1
+fi
+printf '%s' "$OUT" | grep -q "claim cap reached"
+[ -z "$(bal "$SIGNER3_ADDR" "/${MINTMARK_PKG}:brew")" ]
+echo "PASS: total cap (2) enforced; third s1 signer blocked"
+
 echo "=== Demurrage lifecycle on a 6-block series (flash) ==="
 call_dev "$MINTMARK_PKG" CreateSeries "" "flash" "Flash" "2" "1000" "6" "6000" "0" "10000" "false" "$PATRON_ADDR" >/dev/null
 call_dev "$MINTMARK_PKG" Mint "100000ugnot" "flash" "" "100" >/dev/null
@@ -235,7 +326,7 @@ for path in "" ":shop/bakery" ":user/${DEV_ADDR}"; do
   echo "GET /r/${DEV_ADDR}/mintmark_market/v1${path} -> HTTP ${code}"
   [ "$code" = "200" ]
 done
-for path in mintmark_keeper/v1 mintmark_sponsor/v1 "mintmark_sponsor/v1:job/${JOB}"; do
+for path in mintmark_keeper/v1 mintmark_sponsor/v1 "mintmark_sponsor/v1:job/${JOB}" wrapped_claim/v1 "wrapped_claim/v1:addr/${DEV_ADDR}"; do
   code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8888/r/${DEV_ADDR}/${path}")"
   echo "GET /r/${DEV_ADDR}/${path} -> HTTP ${code}"
   [ "$code" = "200" ]
