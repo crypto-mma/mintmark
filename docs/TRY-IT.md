@@ -58,3 +58,7 @@ make e2e
 ```
 
 This starts a temporary `gnodev` chain and runs all three kinds of notes, the refusals, and the open market. It needs `gno`, `gnodev` and `gnokey` v1.8.1 and spends nothing.
+
+## Community
+
+Have questions or want to share a voucher series? Join [Discord](https://discord.gg/DbSBFwc9TU) or follow updates on [Telegram](https://t.me/mintmark_gno).

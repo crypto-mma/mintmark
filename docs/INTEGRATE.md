@@ -97,7 +97,7 @@ gnokey maketx call -pkgpath "$MINTMARK" -func AddMerchant \
   -broadcast -chainid gnoland-1 -remote "$REMOTE" <your-key>
 ```
 
-**Use an existing series**, such as our sample `brew`: open a [GitHub issue](https://github.com/crypto-mma/mintmark/issues) with your realm path and payout address. The issuer decides.
+**Use an existing series**, such as our sample `brew`: open a [GitHub issue](https://github.com/crypto-mma/mintmark/issues) or reach out on [Discord](https://discord.gg/DbSBFwc9TU) or [Telegram](https://t.me/mintmark_gno) with your realm path and payout address. The issuer decides.
 
 Check the result without a wallet:
 
@@ -142,3 +142,7 @@ For demurrage series, price with `Quote`: 10 units pay less next week than today
 | `caller realm is not an allowlisted merchant` | The issuer has not called `AddMerchant` for this realm address |
 | `non-canonical banker` | The banker was not made with `banker.NewBanker` |
 | `series is merchant-only; redeem via allowlisted kiosk` | A wallet called `Redeem` directly on a shop-only series |
+
+## Community
+
+Building a realm that accepts MintMark vouchers or launching a community series? Ask questions in [Discord](https://discord.gg/DbSBFwc9TU) or follow updates on [Telegram](https://t.me/mintmark_gno).

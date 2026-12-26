@@ -8,6 +8,8 @@ Prepaid community vouchers on Gno.land: fully backed by GNOT, spent in one trans
 
 **Live on Gno.land mainnet (`gnoland-1`):** [mintmark/v2](https://gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark/v2) · [mintmark_kiosk/v2](https://gno.land/r/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/mintmark_kiosk/v2) · [banknote/v2](https://gno.land/p/g1exf7u85fux9at7j369vf5q7ttrtd7h594km8a2/banknote/v2)
 
+**Community:** [Telegram](https://t.me/mintmark_gno) · [Discord](https://discord.gg/DbSBFwc9TU)
+
 [Accept vouchers in your realm](#accept-vouchers-in-your-realm) · [Run it yourself](#run-it-yourself) · [Known limits](#known-limits)
 
 ## Evidence for each judging criterion
@@ -147,6 +149,13 @@ To make a real mainnet purchase with `gnokey` or Adena, follow [docs/TRY-IT.md](
 - **One large first code commit.** `ce9b6da` (Dec 7, 17:55 KST) adds 5,777 lines in 30 files. The code was written that day with AI coding assistants, tested locally and pushed as one snapshot. Security fixes followed the same day, and v2 on Dec 9 and 10.
 - **Mainnet on Dec 22, 2026.** Earlier testnet deployments, their transactions and the hackathon README are kept in [docs/history/testnet](docs/history/testnet).
 - **No earlier project code.** The only code we did not write is the Gno standard library and packages already on chain (`chain/*`, `gno.land/p/nt/*`, `gno.land/p/moul/*`), which we import and do not copy.
+
+## Community
+
+Follow mainnet updates, share a community voucher series, or ask realm integration questions:
+
+- **Telegram:** https://t.me/mintmark_gno
+- **Discord:** https://discord.gg/DbSBFwc9TU
 
 ## License
 
